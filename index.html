@@ -3,26 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Keuanganku — Offline & Sync</title>
+  <title>DompetQu — Offline &amp; Sync</title>
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#059669">
-  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <meta name="theme-color" content="#0b1536">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Keuanganku">
+  <meta name="apple-mobile-web-app-title" content="DompetQu">
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-12">
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-14">
 
-  <!-- Layar Login Pertama Kali -->
+  <!-- Layar Login -->
   <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-lg border border-slate-200 p-6 space-y-5">
       <div class="text-center space-y-1">
-        <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-2xl shadow">
-          <i class="fas fa-wallet"></i>
-        </div>
-        <h1 class="text-xl font-black text-slate-800 pt-2">Masuk Keuanganku</h1>
+        <img src="icons/icon-192.png" alt="Logo DompetQu" class="w-16 h-16 mx-auto rounded-2xl shadow-md">
+        <h1 class="text-xl font-black text-slate-800 pt-2">Masuk DompetQu</h1>
         <p class="text-xs text-slate-500">Bisa dipakai offline di HP &amp; laptop, lalu otomatis tersinkron saat online.</p>
       </div>
 
@@ -38,12 +37,12 @@
           <div class="relative flex items-center">
             <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Masukkan password"
               class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 pr-11 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
-            <button type="button" onclick="togglePasswordVisibility()" aria-label="Tampilkan atau sembunyikan password"
+            <button type="button" onclick="toggleEye('loginPassword', 'eyeIcon')" aria-label="Tampilkan atau sembunyikan password"
               class="absolute right-3 text-slate-500 hover:text-slate-800 p-1">
               <i id="eyeIcon" class="fas fa-eye"></i>
             </button>
           </div>
-          <p id="loginHint" class="text-[11px] text-slate-400 mt-1">Pertama kali masuk di perangkat ini akan menyimpan kredensial lokal untuk akses offline.</p>
+          <p class="text-[11px] text-slate-400 mt-1">Pertama kali masuk di perangkat ini akan menyimpan kredensial lokal untuk akses offline.</p>
         </div>
 
         <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm shadow transition">
@@ -55,24 +54,30 @@
 
   <!-- Aplikasi Utama -->
   <div id="appScreen" class="hidden">
-    <header class="bg-emerald-600 text-white p-4 shadow-md sticky top-0 z-20">
+    <header class="bg-[#0b1536] text-white p-4 shadow-md sticky top-0 z-20">
       <div class="max-w-md mx-auto flex justify-between items-center gap-2">
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="font-bold text-base truncate"><i class="fas fa-wallet mr-1.5"></i>Keuanganku</h1>
-            <span id="networkBadge" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-800 text-emerald-100">
-              Memeriksa...
-            </span>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="icons/icon-192.png" alt="DompetQu" class="w-8 h-8 rounded-lg shrink-0">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="font-bold text-sm truncate">DompetQu</h1>
+              <span id="networkBadge" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-700 text-emerald-100">
+                Online
+              </span>
+            </div>
+            <p id="activeUserDisplay" class="text-[11px] text-amber-300 truncate"></p>
           </div>
-          <p id="activeUserDisplay" class="text-[11px] text-emerald-100 truncate"></p>
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
-          <input type="month" id="monthFilter" onchange="refreshAll(false)" class="bg-emerald-700 text-white text-xs rounded-lg px-2 py-1.5 outline-none">
-          <button onclick="syncNow(true)" title="Sinkronkan Sekarang" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs rounded-lg px-2.5 py-1.5">
+          <input type="month" id="monthFilter" onchange="refreshAll(false)" class="bg-slate-800 text-white text-[11px] rounded-lg px-2 py-1.5 outline-none">
+          <button onclick="openAccountModal()" title="Pengaturan Akun" class="bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs rounded-lg px-2.5 py-1.5" aria-label="Pengaturan Akun">
+            <i class="fas fa-user-cog"></i>
+          </button>
+          <button onclick="syncNow(true)" title="Sinkronkan Sekarang" class="bg-slate-800 hover:bg-slate-700 text-white text-xs rounded-lg px-2.5 py-1.5" aria-label="Sinkronkan">
             <i id="syncIcon" class="fas fa-sync-alt"></i>
           </button>
-          <button onclick="logout()" title="Keluar / Ganti Akun" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs rounded-lg px-2.5 py-1.5">
+          <button onclick="logout()" title="Keluar" class="bg-slate-800 hover:bg-slate-700 text-white text-xs rounded-lg px-2.5 py-1.5" aria-label="Keluar">
             <i class="fas fa-sign-out-alt"></i>
           </button>
         </div>
@@ -106,27 +111,44 @@
         </div>
       </div>
 
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex justify-between items-center">
-        <div>
-          <p class="text-xs text-slate-500 font-medium">Sisa Arus Kas Pribadi</p>
-          <p id="netBalance" class="text-xl font-black text-slate-800">Rp 0</p>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-3">
+        <div class="flex justify-between items-center">
+          <div>
+            <p class="text-xs text-slate-500 font-medium">Sisa Arus Kas Pribadi</p>
+            <p id="netBalance" class="text-xl font-black text-slate-800">Rp 0</p>
+          </div>
+          <div class="text-right">
+            <span class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-semibold">
+              <i class="fas fa-briefcase mr-1"></i><span id="sideIncomeCount">0</span>x Hari Kerja
+            </span>
+          </div>
         </div>
-        <div class="text-right">
-          <span class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-semibold">
-            <i class="fas fa-briefcase mr-1"></i><span id="sideIncomeCount">0</span>x Hari Kerja
-          </span>
-        </div>
+        <div id="accountBalancesRow" class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center"></div>
       </div>
 
-      <!-- Tombol Tambah -->
-      <div class="grid grid-cols-2 gap-2 pt-1">
+      <!-- Tombol Tambah Transaksi -->
+      <div class="grid grid-cols-2 gap-2 pt-0.5">
         <button onclick="openForm('Pemasukan')" class="bg-emerald-500 hover:bg-emerald-600 text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm flex items-center justify-center gap-2">
-          <i class="fas fa-plus-circle"></i> + Pemasukan
+          <i class="fas fa-plus-circle"></i> Pemasukan
         </button>
         <button onclick="openForm('Pengeluaran')" class="bg-rose-500 hover:bg-rose-600 text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm flex items-center justify-center gap-2">
-          <i class="fas fa-minus-circle"></i> - Pengeluaran
+          <i class="fas fa-minus-circle"></i> Pengeluaran
         </button>
       </div>
+
+      <!-- Ceklis Pinjolku (PayLater, AdaKami, dll.) -->
+      <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 space-y-3">
+        <div class="flex justify-between items-center">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800"><i class="fas fa-check-square text-amber-500 mr-1.5"></i>Ceklis Pinjolku</h2>
+            <p class="text-[11px] text-slate-400">Centang untuk otomatis mencatat pengeluaran dari akun pilihan</p>
+          </div>
+          <button onclick="openPinjolModal()" class="bg-[#0b1536] hover:bg-slate-800 text-amber-300 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg shrink-0">
+            <i class="fas fa-plus mr-1"></i>Tagihan
+          </button>
+        </div>
+        <div id="pinjolList" class="space-y-2"></div>
+      </section>
 
       <!-- Riwayat Transaksi -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4">
@@ -188,13 +210,88 @@
     </div>
   </div>
 
+  <!-- Modal Tambah Tagihan Pinjolku -->
+  <div id="pinjolModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-lg space-y-4">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-slate-800">Tambah Tagihan Pinjolku</h3>
+        <button onclick="closePinjolModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-lg"></i></button>
+      </div>
+      <form id="pinjolForm" onsubmit="submitPinjolForm(event)" class="space-y-3">
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Layanan (mis. PayLater, AdaKami)</label>
+          <input type="text" id="pinjolProvider" list="pinjolSuggestions" required placeholder="Contoh: SPayLater / AdaKami"
+            class="w-full border rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500">
+          <datalist id="pinjolSuggestions">
+            <option value="SPayLater / PayLater">
+            <option value="AdaKami">
+            <option value="Kredivo">
+            <option value="Akulaku">
+            <option value="GoPay Later">
+          </datalist>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Nominal Tagihan (Rp)</label>
+          <input type="number" id="pinjolAmount" min="1" step="any" required placeholder="0"
+            class="w-full border rounded-lg p-2.5 text-base font-semibold outline-none focus:ring-2 focus:ring-amber-500">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Potong dari Saldo Akun</label>
+          <select id="pinjolAccount" required class="w-full border rounded-lg p-2 text-sm bg-white outline-none"></select>
+        </div>
+        <button type="submit" class="w-full bg-[#0b1536] hover:bg-slate-800 text-amber-300 font-bold py-2.5 rounded-xl text-sm">
+          Simpan ke Ceklis Bulan Ini
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pengaturan Akun (Ubah Username & Password) -->
+  <div id="accountModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-lg space-y-4">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-slate-800"><i class="fas fa-user-cog text-amber-500 mr-1.5"></i>Pengaturan Akun</h3>
+        <button onclick="closeAccountModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-lg"></i></button>
+      </div>
+      <form id="accountForm" onsubmit="submitAccountUpdate(event)" class="space-y-3">
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Username / Email Baru</label>
+          <input type="text" id="newUsername" required class="w-full border rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Password Saat Ini (Wajib untuk konfirmasi)</label>
+          <div class="relative flex items-center">
+            <input type="password" id="currentPassword" required placeholder="Password saat ini"
+              class="w-full border rounded-lg p-2.5 pr-10 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+            <button type="button" onclick="toggleEye('currentPassword', 'eyeCurrent')" class="absolute right-3 text-slate-500 p-1">
+              <i id="eyeCurrent" class="fas fa-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Password Baru (Kosongkan jika tidak diubah)</label>
+          <div class="relative flex items-center">
+            <input type="password" id="newPassword" placeholder="Password baru (opsional)"
+              class="w-full border rounded-lg p-2.5 pr-10 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+            <button type="button" onclick="toggleEye('newPassword', 'eyeNew')" class="absolute right-3 text-slate-500 p-1">
+              <i id="eyeNew" class="fas fa-eye"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit" id="btnSaveAccount" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">
+          Simpan Perubahan Akun
+        </button>
+      </form>
+    </div>
+  </div>
+
   <script>
     // GANTI URL DI BAWAH INI DENGAN URL WEB APP (/exec) GOOGLE APPS SCRIPT ANDA
     const API_URL = 'https://script.google.com/macros/s/GANTI_DENGAN_DEPLOYMENT_ID_ANDA/exec';
 
     const DEFAULT_MASTER = {
       incomeCat: ['Gaji Utama', 'Pendapatan Lain-lain', 'Bonus', 'Penggantian Kasbon Kantor'],
-      expenseCat: ['Makan & Minum', 'Transport/Bensin', 'Tagihan & Kuota', 'Kebutuhan Rumah', 'Hiburan', 'Operasional Kantor', 'Lainnya'],
+      expenseCat: ['Makan & Minum', 'Transport/Bensin', 'Tagihan & Kuota', 'Cicilan / Pinjol', 'Kebutuhan Rumah', 'Hiburan', 'Operasional Kantor', 'Lainnya'],
       accounts: ['Tunai', 'Bank CIMB', 'E-Wallet', 'Kasbon / Talangan Kantor']
     };
 
@@ -207,9 +304,9 @@
     document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
     document.getElementById('monthFilter').value = new Date().toISOString().slice(0, 7);
 
-    function togglePasswordVisibility() {
-      const input = document.getElementById('loginPassword');
-      const icon = document.getElementById('eyeIcon');
+    function toggleEye(inputId, iconId) {
+      const input = document.getElementById(inputId);
+      const icon = document.getElementById(iconId);
       if (input.type === 'password') {
         input.type = 'text';
         icon.classList.remove('fa-eye');
@@ -266,20 +363,37 @@
       refreshAll(true);
     }
 
+    function storageKeyFor(user, suffix) {
+      return `keuanganku_${encodeURIComponent(user)}_${suffix}`;
+    }
+
     function storageKey(suffix) {
-      return `keuanganku_${encodeURIComponent(activeUser)}_${suffix}`;
+      return storageKeyFor(activeUser, suffix);
     }
 
     function getMasterDataLocal() {
       try {
         const raw = localStorage.getItem('keuanganku_master_v1');
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.expenseCat && !parsed.expenseCat.includes('Cicilan / Pinjol')) {
+            parsed.expenseCat.push('Cicilan / Pinjol');
+          }
+          return parsed;
+        }
       } catch (_) {}
       return DEFAULT_MASTER;
     }
 
+    function defaultPinjolSeed(month) {
+      return [
+        { id: 'PJ-PAYLATER-' + month, provider: 'PayLater', amount: 0, account: 'E-Wallet', month, paid: false, txId: '' },
+        { id: 'PJ-ADAKAMI-' + month, provider: 'AdaKami', amount: 0, account: 'Bank CIMB', month, paid: false, txId: '' }
+      ];
+    }
+
     function getLocalStore() {
-      const defaults = { transactions: [], pendingAdds: [], pendingDeletes: [], lastSync: '' };
+      const defaults = { transactions: [], pinjol: [], pendingAdds: [], pendingDeletes: [], pinjolDirty: false, lastSync: '' };
       try {
         const raw = localStorage.getItem(storageKey('store_v1'));
         return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
@@ -299,11 +413,20 @@
     function updateNetworkBadge() {
       const badge = document.getElementById('networkBadge');
       if (navigator.onLine) {
-        badge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-900/50 text-emerald-100';
+        badge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-700 text-emerald-100';
         badge.innerHTML = '<i class="fas fa-wifi mr-1"></i>Online';
       } else {
         badge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-amber-600 text-white';
         badge.innerHTML = '<i class="fas fa-plane mr-1"></i>Offline';
+      }
+    }
+
+    function ensureMonthPinjol(store, month) {
+      store.pinjol = Array.isArray(store.pinjol) ? store.pinjol : [];
+      const existing = store.pinjol.filter(p => p.month === month);
+      if (existing.length === 0) {
+        store.pinjol.push(...defaultPinjolSeed(month));
+        saveLocalStore(store);
       }
     }
 
@@ -313,6 +436,7 @@
       let totalExpense = 0;
       let sideIncomeCount = 0;
       let pendingKasbon = 0;
+      const perAccount = {};
 
       const sorted = [...transactions].sort((a, b) => String(b.date).localeCompare(String(a.date)));
       const monthTxs = [];
@@ -323,7 +447,7 @@
         const amount = Number(tx.amount) || 0;
         const type = tx.type;
         const category = tx.category;
-        const account = tx.account;
+        const account = tx.account || 'Tunai';
 
         if (type === 'Pengeluaran' && (category === 'Operasional Kantor' || account === 'Kasbon / Talangan Kantor')) {
           pendingKasbon += amount;
@@ -336,9 +460,11 @@
           if (category !== 'Operasional Kantor' && account !== 'Kasbon / Talangan Kantor') {
             if (type === 'Pemasukan' && category !== 'Penggantian Kasbon Kantor') {
               totalIncome += amount;
+              perAccount[account] = (perAccount[account] || 0) + amount;
             }
             if (type === 'Pengeluaran') {
               totalExpense += amount;
+              perAccount[account] = (perAccount[account] || 0) - amount;
             }
           }
           if (type === 'Pemasukan' && category === 'Pendapatan Lain-lain') {
@@ -354,8 +480,243 @@
         netBalance: totalIncome - totalExpense,
         sideIncomeCount,
         pendingKasbon: Math.max(0, pendingKasbon),
+        perAccount,
         transactions: monthTxs
       };
+    }
+
+    function renderPinjolSection(store, month) {
+      ensureMonthPinjol(store, month);
+      const master = getMasterDataLocal();
+      const nonKasbonAccounts = (master.accounts || ['Tunai', 'Bank CIMB', 'E-Wallet'])
+        .filter(a => a !== 'Kasbon / Talangan Kantor');
+
+      const listEl = document.getElementById('pinjolList');
+      const items = store.pinjol.filter(p => p.month === month);
+
+      listEl.innerHTML = items.map(item => {
+        const opts = nonKasbonAccounts.map(acc =>
+          `<option value="${acc}" ${item.account === acc ? 'selected' : ''}>${acc}</option>`
+        ).join('');
+        return `
+          <div class="border border-slate-200 rounded-xl p-2.5 flex flex-col gap-2 ${item.paid ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50/70'}">
+            <div class="flex items-center justify-between gap-2">
+              <label class="flex items-center gap-2.5 cursor-pointer min-w-0">
+                <input type="checkbox" ${item.paid ? 'checked' : ''} onchange="togglePinjolPaid('${item.id}', this.checked)"
+                  class="w-4 h-4 accent-emerald-600 rounded shrink-0">
+                <span class="text-xs font-bold ${item.paid ? 'line-through text-slate-400' : 'text-slate-800'} truncate">${item.provider}</span>
+              </label>
+              <button type="button" onclick="deletePinjolItem('${item.id}')" class="text-slate-300 hover:text-rose-500 text-xs px-1" aria-label="Hapus tagihan">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="number" min="0" step="any" value="${item.amount || ''}" placeholder="Nominal Rp"
+                ${item.paid ? 'disabled' : ''}
+                onchange="updatePinjolField('${item.id}', 'amount', this.value)"
+                class="border border-slate-200 bg-white rounded-lg px-2 py-1 text-xs outline-none disabled:opacity-60">
+              <select ${item.paid ? 'disabled' : ''} onchange="updatePinjolField('${item.id}', 'account', this.value)"
+                class="border border-slate-200 bg-white rounded-lg px-2 py-1 text-xs outline-none disabled:opacity-60">
+                ${opts}
+              </select>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updatePinjolField(id, field, value) {
+      const store = getLocalStore();
+      const target = (store.pinjol || []).find(p => p.id === id);
+      if (!target) return;
+      target[field] = field === 'amount' ? (Number(value) || 0) : value;
+      store.pinjolDirty = true;
+      saveLocalStore(store);
+    }
+
+    async function togglePinjolPaid(id, checked) {
+      const store = getLocalStore();
+      const target = (store.pinjol || []).find(p => p.id === id);
+      if (!target) return;
+
+      if (checked) {
+        let amt = Number(target.amount) || 0;
+        if (amt <= 0) {
+          const input = prompt(`Masukkan nominal tagihan ${target.provider} (Rp):`);
+          amt = Number(input);
+          if (!amt || amt <= 0) {
+            renderLocalState();
+            return;
+          }
+          target.amount = amt;
+        }
+        const txId = 'TX-PJ-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+        const today = new Date().toISOString().split('T')[0];
+        const selectedMonth = document.getElementById('monthFilter').value;
+        const txDate = today.startsWith(selectedMonth) ? today : `${selectedMonth}-01`;
+        const tx = {
+          id: txId,
+          type: 'Pengeluaran',
+          category: 'Cicilan / Pinjol',
+          account: target.account || 'Tunai',
+          amount: amt,
+          date: txDate,
+          note: `Bayar ${target.provider}`,
+          _pending: true
+        };
+        target.paid = true;
+        target.txId = txId;
+        store.transactions.unshift(tx);
+        store.pendingAdds.push(tx);
+      } else {
+        const oldTxId = target.txId;
+        target.paid = false;
+        target.txId = '';
+        if (oldTxId) {
+          store.transactions = store.transactions.filter(t => String(t.id) !== String(oldTxId));
+          store.pendingAdds = (store.pendingAdds || []).filter(t => String(t.id) !== String(oldTxId));
+          store.pendingDeletes = store.pendingDeletes || [];
+          if (!store.pendingDeletes.includes(oldTxId)) {
+            store.pendingDeletes.push(oldTxId);
+          }
+        }
+      }
+
+      store.pinjolDirty = true;
+      saveLocalStore(store);
+      renderLocalState();
+      if (navigator.onLine && isApiConfigured()) {
+        await syncNow(false);
+      }
+    }
+
+    async function deletePinjolItem(id) {
+      const store = getLocalStore();
+      const target = (store.pinjol || []).find(p => p.id === id);
+      if (target && target.paid && target.txId) {
+        store.transactions = store.transactions.filter(t => String(t.id) !== String(target.txId));
+        store.pendingDeletes = store.pendingDeletes || [];
+        if (!store.pendingDeletes.includes(target.txId)) {
+          store.pendingDeletes.push(target.txId);
+        }
+      }
+      store.pinjol = (store.pinjol || []).filter(p => p.id !== id);
+      store.pinjolDirty = true;
+      saveLocalStore(store);
+      renderLocalState();
+      if (navigator.onLine && isApiConfigured()) {
+        await syncNow(false);
+      }
+    }
+
+    function openPinjolModal() {
+      const master = getMasterDataLocal();
+      const nonKasbonAccounts = (master.accounts || ['Tunai', 'Bank CIMB', 'E-Wallet'])
+        .filter(a => a !== 'Kasbon / Talangan Kantor');
+      document.getElementById('pinjolAccount').innerHTML = nonKasbonAccounts.map(a => `<option value="${a}">${a}</option>`).join('');
+      document.getElementById('pinjolModal').classList.remove('hidden');
+    }
+
+    function closePinjolModal() {
+      document.getElementById('pinjolModal').classList.add('hidden');
+      document.getElementById('pinjolForm').reset();
+    }
+
+    async function submitPinjolForm(e) {
+      e.preventDefault();
+      const provider = document.getElementById('pinjolProvider').value.trim();
+      const amount = Number(document.getElementById('pinjolAmount').value) || 0;
+      const account = document.getElementById('pinjolAccount').value;
+      const month = document.getElementById('monthFilter').value;
+      if (!provider || amount <= 0) return;
+
+      const store = getLocalStore();
+      store.pinjol = Array.isArray(store.pinjol) ? store.pinjol : [];
+      store.pinjol.push({
+        id: 'PJ-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        provider,
+        amount,
+        account,
+        month,
+        paid: false,
+        txId: ''
+      });
+      store.pinjolDirty = true;
+      saveLocalStore(store);
+      closePinjolModal();
+      renderLocalState();
+      if (navigator.onLine && isApiConfigured()) {
+        await syncNow(false);
+      }
+    }
+
+    function openAccountModal() {
+      document.getElementById('newUsername').value = activeUser;
+      document.getElementById('currentPassword').value = '';
+      document.getElementById('newPassword').value = '';
+      document.getElementById('accountModal').classList.remove('hidden');
+    }
+
+    function closeAccountModal() {
+      document.getElementById('accountModal').classList.add('hidden');
+    }
+
+    async function submitAccountUpdate(e) {
+      e.preventDefault();
+      const newUsername = document.getElementById('newUsername').value.trim().toLowerCase();
+      const currentPw = document.getElementById('currentPassword').value;
+      const newPw = document.getElementById('newPassword').value;
+      if (!newUsername || !currentPw) return;
+
+      const users = JSON.parse(localStorage.getItem(CREDS_KEY) || '{}');
+      const currentHash = await hashPassword(currentPw);
+      if (users[activeUser] && users[activeUser] !== currentHash) {
+        alert('Password saat ini tidak sesuai.');
+        return;
+      }
+
+      if (newUsername !== activeUser && users[newUsername]) {
+        alert('Username baru sudah terdaftar di perangkat ini.');
+        return;
+      }
+
+      const btn = document.getElementById('btnSaveAccount');
+      btn.disabled = true;
+      btn.innerText = 'Menyimpan...';
+
+      try {
+        const finalHash = newPw ? await hashPassword(newPw) : (users[activeUser] || currentHash);
+        const oldUser = activeUser;
+
+        if (newUsername !== oldUser) {
+          const oldData = localStorage.getItem(storageKeyFor(oldUser, 'store_v1'));
+          if (oldData) {
+            localStorage.setItem(storageKeyFor(newUsername, 'store_v1'), oldData);
+            localStorage.removeItem(storageKeyFor(oldUser, 'store_v1'));
+          }
+          delete users[oldUser];
+
+          if (navigator.onLine && isApiConfigured()) {
+            await fetch(API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'renameUser', oldUsername: oldUser, newUsername })
+            });
+          }
+        }
+
+        users[newUsername] = finalHash;
+        localStorage.setItem(CREDS_KEY, JSON.stringify(users));
+        activeUser = newUsername;
+        localStorage.setItem(SESSION_KEY, activeUser);
+        document.getElementById('activeUserDisplay').innerText = 'Akun: ' + activeUser;
+        closeAccountModal();
+        renderLocalState();
+        alert('Pengaturan akun berhasil diperbarui.');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Simpan Perubahan Akun';
+      }
     }
 
     function renderLocalState() {
@@ -364,7 +725,7 @@
       const month = document.getElementById('monthFilter').value;
       const dash = computeDashboard(store.transactions, month);
 
-      const qLen = (store.pendingAdds ? store.pendingAdds.length : 0) + (store.pendingDeletes ? store.pendingDeletes.length : 0);
+      const qLen = (store.pendingAdds ? store.pendingAdds.length : 0) + (store.pendingDeletes ? store.pendingDeletes.length : 0) + (store.pinjolDirty ? 1 : 0);
       const qBanner = document.getElementById('queueBanner');
       if (qLen > 0) {
         qBanner.classList.remove('hidden');
@@ -379,6 +740,19 @@
       document.getElementById('totalExpense').innerText = 'Rp ' + dash.totalExpense.toLocaleString('id-ID');
       document.getElementById('netBalance').innerText = 'Rp ' + dash.netBalance.toLocaleString('id-ID');
       document.getElementById('sideIncomeCount').innerText = dash.sideIncomeCount;
+
+      const shownAccounts = ['Tunai', 'E-Wallet', 'Bank CIMB'];
+      document.getElementById('accountBalancesRow').innerHTML = shownAccounts.map(acc => {
+        const val = dash.perAccount[acc] || 0;
+        return `
+          <div class="bg-slate-50 rounded-lg py-1.5 px-1">
+            <p class="text-[10px] text-slate-400 truncate">${acc}</p>
+            <p class="text-[11px] font-bold ${val < 0 ? 'text-rose-600' : 'text-slate-700'}">Rp ${val.toLocaleString('id-ID')}</p>
+          </div>
+        `;
+      }).join('');
+
+      renderPinjolSection(store, month);
 
       const listEl = document.getElementById('txList');
       if (dash.transactions.length === 0) {
@@ -419,7 +793,7 @@
       try {
         const store = getLocalStore();
 
-        if ((store.pendingAdds && store.pendingAdds.length > 0) || (store.pendingDeletes && store.pendingDeletes.length > 0)) {
+        if ((store.pendingAdds && store.pendingAdds.length > 0) || (store.pendingDeletes && store.pendingDeletes.length > 0) || store.pinjolDirty) {
           await fetch(API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -427,11 +801,13 @@
               action: 'syncBatch',
               username: activeUser,
               pendingAdds: store.pendingAdds || [],
-              pendingDeletes: store.pendingDeletes || []
+              pendingDeletes: store.pendingDeletes || [],
+              pinjolItems: store.pinjolDirty ? (store.pinjol || []) : null
             })
           });
           store.pendingAdds = [];
           store.pendingDeletes = [];
+          store.pinjolDirty = false;
         }
 
         if (pullRemote) {
@@ -452,6 +828,9 @@
               const fetchedClean = dashJson.transactions.map(t => ({ ...t, _pending: false }));
               const stillPending = (store.transactions || []).filter(t => t._pending);
               store.transactions = [...fetchedClean, ...stillPending, ...otherMonths];
+            }
+            if (dashJson && Array.isArray(dashJson.pinjol) && dashJson.pinjol.length > 0 && !store.pinjolDirty) {
+              store.pinjol = dashJson.pinjol;
             }
           }
         }

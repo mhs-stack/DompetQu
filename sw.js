@@ -1,9 +1,10 @@
-const CACHE_NAME = 'keuanganku-cache-v1';
+const CACHE_NAME = 'dompetqu-cache-v3';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icons/icon.svg'
+  './icons/icon-192.png',
+  './icons/icon-512.png'
 ];
 
 self.addEventListener('install', event => {
