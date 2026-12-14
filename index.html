@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DompetQu — Offline &amp; Sync</title>
+  <title>DompetQu v6 — Offline &amp; Sync</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b1536">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -418,7 +418,7 @@
 
   <script>
     // GANTI URL DI BAWAH INI DENGAN URL WEB APP (/exec) GOOGLE APPS SCRIPT ANDA
-    const API_URL = 'https://script.google.com/macros/s/AKfycbx88KwaVMgVueNzCrGu-7J57uYcdE_a5_oSFf9wdSltlwvy7mCX_mN2hAOI1qv9lA1Kbg/exec';
+    const API_URL = 'https://script.google.com/macros/s/GANTI_DENGAN_DEPLOYMENT_ID_ANDA/exec';
 
     const DEFAULT_MASTER = {
       incomeCat: ['Gaji Utama', 'Pendapatan Lain-lain', 'Bonus', 'Penggantian Kasbon Kantor'],
@@ -1209,17 +1209,27 @@
         }
 
         if (pullRemote) {
-          const masterRes = await fetch(`${API_URL}?action=getMasterData`);
-          if (masterRes.ok) {
+          const month = document.getElementById('monthFilter').value;
+          const masterCached = localStorage.getItem('keuanganku_master_v1');
+          const fetches = [
+            fetch(`${API_URL}?action=getDashboardData&month=${encodeURIComponent(month)}&username=${encodeURIComponent(activeUser)}`)
+          ];
+          if (!masterCached) {
+            fetches.push(fetch(`${API_URL}?action=getMasterData`));
+          }
+
+          const responses = await Promise.all(fetches);
+          const dashRes = responses[0];
+          const masterRes = responses[1];
+
+          if (masterRes && masterRes.ok) {
             const masterJson = await masterRes.json();
             if (masterJson && masterJson.incomeCat && masterJson.expenseCat && masterJson.accounts) {
               localStorage.setItem('keuanganku_master_v1', JSON.stringify(masterJson));
             }
           }
 
-          const month = document.getElementById('monthFilter').value;
-          const dashRes = await fetch(`${API_URL}?action=getDashboardData&month=${encodeURIComponent(month)}&username=${encodeURIComponent(activeUser)}`);
-          if (dashRes.ok) {
+          if (dashRes && dashRes.ok) {
             const dashJson = await dashRes.json();
             if (dashJson && Array.isArray(dashJson.transactions)) {
               const otherMonths = (store.transactions || []).filter(t => String(t.date || '').slice(0, 7) !== month && !t._pending);
