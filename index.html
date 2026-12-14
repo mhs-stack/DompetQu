@@ -60,7 +60,7 @@
           <img src="icons/icon-192.png" alt="DompetQu" class="w-8 h-8 rounded-lg shrink-0">
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <h1 class="font-bold text-sm truncate">DompetQu</h1>
+              <h1 id="headerTitle" class="font-bold text-sm truncate">DompetQu</h1>
               <span id="networkBadge" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-700 text-emerald-100">
                 Online
               </span>
@@ -82,9 +82,21 @@
           </button>
         </div>
       </div>
+
+      <!-- Navigasi Menu: Dashboard privat vs Menu Pinjolku terpisah -->
+      <nav class="max-w-md mx-auto grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-slate-800 text-xs font-semibold">
+        <button id="tabDashboard" onclick="switchPage('dashboard')" class="py-1.5 px-3 rounded-lg bg-emerald-600 text-white flex items-center justify-center gap-1.5 transition">
+          <i class="fas fa-home"></i> Dashboard
+        </button>
+        <button id="tabPinjol" onclick="switchPage('pinjol')" class="py-1.5 px-3 rounded-lg bg-slate-800/80 text-slate-300 hover:text-amber-300 flex items-center justify-center gap-1.5 transition">
+          <i class="fas fa-list-check"></i> Ceklis Angsuran
+          <span id="pinjolBadgeCount" class="bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.2 rounded-full">0</span>
+        </button>
+      </nav>
     </header>
 
-    <main class="max-w-md mx-auto p-4 space-y-4">
+    <!-- HALAMAN 1: DASHBOARD PRIBADI (Tanpa menampilkan angsuran di beranda) -->
+    <main id="dashboardPage" class="max-w-md mx-auto p-4 space-y-4">
       <div id="queueBanner" class="hidden bg-sky-50 border border-sky-200 text-sky-900 rounded-xl p-3 text-xs flex justify-between items-center">
         <span><i class="fas fa-cloud-upload-alt mr-1.5 text-sky-600"></i><strong id="queueCount">0</strong> perubahan menunggu sinkronisasi</span>
         <button onclick="syncNow(true)" class="bg-sky-600 text-white font-semibold px-2.5 py-1 rounded-lg text-[11px]">Sinkron</button>
@@ -136,20 +148,6 @@
         </button>
       </div>
 
-      <!-- Ceklis Pinjolku (PayLater, AdaKami, dll.) -->
-      <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 space-y-3">
-        <div class="flex justify-between items-center">
-          <div>
-            <h2 class="text-sm font-bold text-slate-800"><i class="fas fa-check-square text-amber-500 mr-1.5"></i>Ceklis Pinjolku</h2>
-            <p class="text-[11px] text-slate-400">Centang untuk otomatis mencatat pengeluaran dari akun pilihan</p>
-          </div>
-          <button onclick="openPinjolModal()" class="bg-[#0b1536] hover:bg-slate-800 text-amber-300 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg shrink-0">
-            <i class="fas fa-plus mr-1"></i>Tagihan
-          </button>
-        </div>
-        <div id="pinjolList" class="space-y-2"></div>
-      </section>
-
       <!-- Riwayat Transaksi -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4">
         <div class="flex justify-between items-center mb-3">
@@ -160,6 +158,37 @@
           <p class="text-center text-xs text-slate-400 py-4">Memuat data...</p>
         </div>
       </div>
+    </main>
+
+    <!-- HALAMAN 2: MENU KHUSUS CEKLIS ANGSURAN (Terpisah dari Dashboard) -->
+    <main id="pinjolPage" class="hidden max-w-md mx-auto p-4 space-y-4">
+      <div class="bg-[#0b1536] text-white rounded-xl p-4 shadow-sm flex justify-between items-center gap-2">
+        <div>
+          <p class="text-[11px] text-amber-300 font-semibold">Sisa Angsuran Belum Dicentang (Bulan Ini)</p>
+          <p id="pinjolRemainingTotal" class="text-xl font-black">Rp 0</p>
+        </div>
+        <div class="flex gap-1.5 shrink-0">
+          <button onclick="openScheduleGenModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-2 rounded-lg" title="Buat Jadwal Tenor Berbulan-bulan">
+            <i class="fas fa-calendar-plus mr-1"></i>Jadwal Tenor
+          </button>
+          <button onclick="openBulkPinjolModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-bold px-2.5 py-2 rounded-lg">
+            <i class="fas fa-layer-group mr-1"></i>Input Banyak
+          </button>
+          <button onclick="openSinglePinjolModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold px-2.5 py-2 rounded-lg" title="Tambah 1 Angsuran">
+            <i class="fas fa-plus"></i>
+          </button>
+        </div>
+      </div>
+
+      <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 space-y-3">
+        <div class="flex justify-between items-center">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Daftar Angsuran Bulan Ini</h2>
+            <p class="text-[11px] text-slate-400">Centang untuk memotong saldo akun pilihan. Klik ikon pensil untuk edit app &amp; angsuran ke-.</p>
+          </div>
+        </div>
+        <div id="pinjolList" class="space-y-2.5"></div>
+      </section>
     </main>
   </div>
 
@@ -210,37 +239,139 @@
     </div>
   </div>
 
-  <!-- Modal Tambah Tagihan Pinjolku -->
-  <div id="pinjolModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
+  <!-- Modal Auto-Generate Jadwal Tenor Berbulan-bulan -->
+  <div id="scheduleGenModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-lg space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-2">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm"><i class="fas fa-calendar-plus text-emerald-600 mr-1.5"></i>Auto-Generate Jadwal Tenor</h3>
+          <p class="text-[11px] text-slate-400">Sekali isi langsung membuat cicilan ke-1 s/d tenor untuk bulan-bulan berikutnya</p>
+        </div>
+        <button onclick="closeScheduleGenModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-lg"></i></button>
+      </div>
+
+      <form id="scheduleGenForm" onsubmit="submitScheduleGen(event)" class="space-y-3">
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Nama Aplikasi / Pinjaman</label>
+          <input type="text" id="schedProvider" list="appSuggestions" required placeholder="Contoh: AdaKami, SPayLater, Kredivo"
+            class="w-full border rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Mulai dari Bulan</label>
+            <input type="month" id="schedStartMonth" required class="w-full border rounded-lg p-2 text-sm outline-none">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Angsuran Awal (Ke-)</label>
+            <input type="number" id="schedStartNo" min="1" value="1" required class="w-full border rounded-lg p-2 text-sm outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Total Tenor (Bulan)</label>
+            <input type="number" id="schedTenor" min="1" max="60" value="6" required class="w-full border rounded-lg p-2 text-sm outline-none">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Nominal / Bulan (Rp)</label>
+            <input type="number" id="schedAmount" min="0" step="any" required placeholder="0" class="w-full border rounded-lg p-2 text-sm font-semibold outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Potong dari Saldo Akun</label>
+          <select id="schedAccount" required class="w-full border rounded-lg p-2 text-sm bg-white outline-none"></select>
+        </div>
+
+        <p id="schedPreviewText" class="text-[11px] bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-lg p-2.5"></p>
+
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">
+          Buat Jadwal Angsuran Otomatis
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Input Sekaligus Banyak Angsuran -->
+  <div id="bulkPinjolModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg p-5 shadow-lg space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-2">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Input Banyak Angsuran Sekaligus</h3>
+          <p class="text-[11px] text-slate-400">Isi beberapa baris sekaligus (nama app, angsuran keberapa, nominal &amp; akun potong)</p>
+        </div>
+        <button onclick="closeBulkPinjolModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-lg"></i></button>
+      </div>
+
+      <form id="bulkPinjolForm" onsubmit="submitBulkPinjol(event)" class="space-y-3">
+        <div id="bulkRowsContainer" class="space-y-2.5"></div>
+
+        <button type="button" onclick="addBulkRow()" class="w-full border border-dashed border-slate-300 hover:border-emerald-500 text-slate-600 hover:text-emerald-700 font-semibold py-2 rounded-xl text-xs">
+          <i class="fas fa-plus mr-1"></i>Tambah Baris Angsuran Lain
+        </button>
+
+        <div class="flex gap-2 pt-1">
+          <button type="submit" class="flex-1 bg-[#0b1536] hover:bg-slate-800 text-amber-300 font-bold py-2.5 rounded-xl text-sm">
+            Simpan Semua ke Bulan Ini
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Edit / Tambah 1 Angsuran (Nama App & Angsuran Keberapa) -->
+  <div id="editPinjolModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-lg space-y-4">
       <div class="flex justify-between items-center border-b pb-2">
-        <h3 class="font-bold text-slate-800">Tambah Tagihan Pinjolku</h3>
-        <button onclick="closePinjolModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-lg"></i></button>
+        <h3 id="editPinjolTitle" class="font-bold text-slate-800 text-sm">Edit Angsuran</h3>
+        <button onclick="closeEditPinjolModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-lg"></i></button>
       </div>
-      <form id="pinjolForm" onsubmit="submitPinjolForm(event)" class="space-y-3">
+
+      <form id="editPinjolForm" onsubmit="submitEditPinjol(event)" class="space-y-3">
+        <input type="hidden" id="editPinjolId">
+
         <div>
-          <label class="text-xs font-semibold text-slate-600">Layanan (mis. PayLater, AdaKami)</label>
-          <input type="text" id="pinjolProvider" list="pinjolSuggestions" required placeholder="Contoh: SPayLater / AdaKami"
+          <label class="text-xs font-semibold text-slate-600">Nama Aplikasi / Pinjaman</label>
+          <input type="text" id="editPinjolProvider" list="appSuggestions" required placeholder="Contoh: SPayLater, AdaKami, Kredivo"
             class="w-full border rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-500">
-          <datalist id="pinjolSuggestions">
-            <option value="SPayLater / PayLater">
+          <datalist id="appSuggestions">
+            <option value="SPayLater">
             <option value="AdaKami">
             <option value="Kredivo">
             <option value="Akulaku">
             <option value="GoPay Later">
+            <option value="Easycash">
           </datalist>
         </div>
-        <div>
-          <label class="text-xs font-semibold text-slate-600">Nominal Tagihan (Rp)</label>
-          <input type="number" id="pinjolAmount" min="1" step="any" required placeholder="0"
-            class="w-full border rounded-lg p-2.5 text-base font-semibold outline-none focus:ring-2 focus:ring-amber-500">
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Angsuran Keberapa</label>
+            <input type="number" id="editPinjolNo" min="1" required placeholder="1"
+              class="w-full border rounded-lg p-2 text-sm outline-none">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Total Tenor (Bulan)</label>
+            <input type="number" id="editPinjolTenor" min="1" required placeholder="6"
+              class="w-full border rounded-lg p-2 text-sm outline-none">
+          </div>
         </div>
-        <div>
-          <label class="text-xs font-semibold text-slate-600">Potong dari Saldo Akun</label>
-          <select id="pinjolAccount" required class="w-full border rounded-lg p-2 text-sm bg-white outline-none"></select>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Nominal (Rp)</label>
+            <input type="number" id="editPinjolAmount" min="0" step="any" required placeholder="0"
+              class="w-full border rounded-lg p-2 text-sm font-semibold outline-none">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Potong Saldo Akun</label>
+            <select id="editPinjolAccount" required class="w-full border rounded-lg p-2 text-sm bg-white outline-none"></select>
+          </div>
         </div>
-        <button type="submit" class="w-full bg-[#0b1536] hover:bg-slate-800 text-amber-300 font-bold py-2.5 rounded-xl text-sm">
-          Simpan ke Ceklis Bulan Ini
+
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">
+          Simpan Angsuran
         </button>
       </form>
     </div>
@@ -287,7 +418,7 @@
 
   <script>
     // GANTI URL DI BAWAH INI DENGAN URL WEB APP (/exec) GOOGLE APPS SCRIPT ANDA
-    const API_URL = 'https://script.google.com/macros/s/AKfycbx88KwaVMgVueNzCrGu-7J57uYcdE_a5_oSFf9wdSltlwvy7mCX_mN2hAOI1qv9lA1Kbg/exec';
+    const API_URL = 'https://script.google.com/macros/s/GANTI_DENGAN_DEPLOYMENT_ID_ANDA/exec';
 
     const DEFAULT_MASTER = {
       incomeCat: ['Gaji Utama', 'Pendapatan Lain-lain', 'Bonus', 'Penggantian Kasbon Kantor'],
@@ -299,10 +430,114 @@
     const CREDS_KEY = 'keuanganku_users_v1';
 
     let activeUser = '';
+    let activePage = 'dashboard';
     let isSyncing = false;
 
     document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
     document.getElementById('monthFilter').value = new Date().toISOString().slice(0, 7);
+
+    function addMonthsToYm(ymStr, offsetMonths) {
+      const parts = String(ymStr || '').split('-');
+      const year = Number(parts[0]) || new Date().getFullYear();
+      const monthIndex = (Number(parts[1]) || 1) - 1 + Number(offsetMonths || 0);
+      const d = new Date(Date.UTC(year, monthIndex, 1));
+      const y = d.getUTCFullYear();
+      const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+
+    function updateSchedulePreview() {
+      const startMonth = document.getElementById('schedStartMonth').value || document.getElementById('monthFilter').value;
+      const startNo = Math.max(1, Number(document.getElementById('schedStartNo').value) || 1);
+      const tenor = Math.max(startNo, Number(document.getElementById('schedTenor').value) || startNo);
+      const count = tenor - startNo + 1;
+      const endMonth = addMonthsToYm(startMonth, count - 1);
+      const previewEl = document.getElementById('schedPreviewText');
+      if (previewEl) {
+        previewEl.innerText = `Akan membuat ${count} baris angsuran (ke-${startNo} s/d ke-${tenor}/${tenor}) dari bulan ${startMonth} sampai ${endMonth}.`;
+      }
+    }
+
+    ['schedStartMonth', 'schedStartNo', 'schedTenor'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', updateSchedulePreview);
+    });
+
+    function openScheduleGenModal() {
+      const currentYm = document.getElementById('monthFilter').value || new Date().toISOString().slice(0, 7);
+      document.getElementById('schedProvider').value = '';
+      document.getElementById('schedStartMonth').value = currentYm;
+      document.getElementById('schedStartNo').value = '1';
+      document.getElementById('schedTenor').value = '6';
+      document.getElementById('schedAmount').value = '';
+      const accs = getNonKasbonAccounts();
+      document.getElementById('schedAccount').innerHTML = accs.map(a => `<option value="${a}">${a}</option>`).join('');
+      updateSchedulePreview();
+      document.getElementById('scheduleGenModal').classList.remove('hidden');
+    }
+
+    function closeScheduleGenModal() {
+      document.getElementById('scheduleGenModal').classList.add('hidden');
+    }
+
+    async function submitScheduleGen(e) {
+      e.preventDefault();
+      const provider = document.getElementById('schedProvider').value.trim();
+      const startMonth = document.getElementById('schedStartMonth').value || document.getElementById('monthFilter').value;
+      const startNo = Math.max(1, Number(document.getElementById('schedStartNo').value) || 1);
+      const tenor = Math.max(startNo, Number(document.getElementById('schedTenor').value) || startNo);
+      const amount = Number(document.getElementById('schedAmount').value) || 0;
+      const account = document.getElementById('schedAccount').value;
+      if (!provider || !startMonth) return;
+
+      const generated = [];
+      let step = 0;
+      for (let no = startNo; no <= tenor; no++) {
+        generated.push({
+          id: 'PJ-' + Date.now() + '-' + no + '-' + Math.floor(Math.random() * 1000),
+          provider,
+          installmentNo: no,
+          totalTenor: tenor,
+          amount,
+          account,
+          month: addMonthsToYm(startMonth, step),
+          paid: false,
+          txId: ''
+        });
+        step++;
+      }
+
+      const store = getLocalStore();
+      store.pinjol = [...(store.pinjol || []), ...generated];
+      store.pinjolDirty = true;
+      saveLocalStore(store);
+      closeScheduleGenModal();
+      renderLocalState();
+      if (navigator.onLine && isApiConfigured()) {
+        await syncNow(false);
+      }
+    }
+
+    function switchPage(pageName) {
+      activePage = pageName;
+      const dashEl = document.getElementById('dashboardPage');
+      const pinjolEl = document.getElementById('pinjolPage');
+      const tabDash = document.getElementById('tabDashboard');
+      const tabPinjol = document.getElementById('tabPinjol');
+
+      if (pageName === 'pinjol') {
+        dashEl.classList.add('hidden');
+        pinjolEl.classList.remove('hidden');
+        tabPinjol.className = 'py-1.5 px-3 rounded-lg bg-amber-500 text-slate-950 font-bold flex items-center justify-center gap-1.5 transition';
+        tabDash.className = 'py-1.5 px-3 rounded-lg bg-slate-800/80 text-slate-300 hover:text-white flex items-center justify-center gap-1.5 transition';
+      } else {
+        pinjolEl.classList.add('hidden');
+        dashEl.classList.remove('hidden');
+        tabDash.className = 'py-1.5 px-3 rounded-lg bg-emerald-600 text-white font-bold flex items-center justify-center gap-1.5 transition';
+        tabPinjol.className = 'py-1.5 px-3 rounded-lg bg-slate-800/80 text-slate-300 hover:text-amber-300 flex items-center justify-center gap-1.5 transition';
+      }
+      renderLocalState();
+    }
 
     function toggleEye(inputId, iconId) {
       const input = document.getElementById(inputId);
@@ -350,6 +585,7 @@
     function logout() {
       localStorage.removeItem(SESSION_KEY);
       activeUser = '';
+      switchPage('dashboard');
       document.getElementById('appScreen').classList.add('hidden');
       document.getElementById('loginScreen').classList.remove('hidden');
     }
@@ -385,18 +621,22 @@
       return DEFAULT_MASTER;
     }
 
-    function defaultPinjolSeed(month) {
-      return [
-        { id: 'PJ-PAYLATER-' + month, provider: 'PayLater', amount: 0, account: 'E-Wallet', month, paid: false, txId: '' },
-        { id: 'PJ-ADAKAMI-' + month, provider: 'AdaKami', amount: 0, account: 'Bank CIMB', month, paid: false, txId: '' }
-      ];
+    function getNonKasbonAccounts() {
+      const master = getMasterDataLocal();
+      return (master.accounts || ['Tunai', 'Bank CIMB', 'E-Wallet']).filter(a => a !== 'Kasbon / Talangan Kantor');
     }
 
     function getLocalStore() {
       const defaults = { transactions: [], pinjol: [], pendingAdds: [], pendingDeletes: [], pinjolDirty: false, lastSync: '' };
       try {
         const raw = localStorage.getItem(storageKey('store_v1'));
-        return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
+        const parsed = raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
+        parsed.pinjol = (parsed.pinjol || []).map(item => ({
+          ...item,
+          installmentNo: Number(item.installmentNo) || 1,
+          totalTenor: Number(item.totalTenor) || 1
+        }));
+        return parsed;
       } catch (_) {
         return defaults;
       }
@@ -421,13 +661,10 @@
       }
     }
 
-    function ensureMonthPinjol(store, month) {
-      store.pinjol = Array.isArray(store.pinjol) ? store.pinjol : [];
-      const existing = store.pinjol.filter(p => p.month === month);
-      if (existing.length === 0) {
-        store.pinjol.push(...defaultPinjolSeed(month));
-        saveLocalStore(store);
-      }
+    function formatAngsuranLabel(item) {
+      const no = Number(item.installmentNo) || 1;
+      const tenor = Number(item.totalTenor) || 1;
+      return tenor > 1 ? `Angsuran ke-${no}/${tenor}` : `Angsuran ke-${no}`;
     }
 
     function computeDashboard(transactions, monthStr) {
@@ -486,52 +723,254 @@
     }
 
     function renderPinjolSection(store, month) {
-      ensureMonthPinjol(store, month);
-      const master = getMasterDataLocal();
-      const nonKasbonAccounts = (master.accounts || ['Tunai', 'Bank CIMB', 'E-Wallet'])
-        .filter(a => a !== 'Kasbon / Talangan Kantor');
+      const items = (store.pinjol || []).filter(p => p.month === month);
+      const unpaidItems = items.filter(p => !p.paid);
+      const remainingSum = unpaidItems.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+
+      document.getElementById('pinjolBadgeCount').innerText = unpaidItems.length;
+      document.getElementById('pinjolRemainingTotal').innerText = 'Rp ' + remainingSum.toLocaleString('id-ID');
 
       const listEl = document.getElementById('pinjolList');
-      const items = store.pinjol.filter(p => p.month === month);
-
-      listEl.innerHTML = items.map(item => {
-        const opts = nonKasbonAccounts.map(acc =>
-          `<option value="${acc}" ${item.account === acc ? 'selected' : ''}>${acc}</option>`
-        ).join('');
-        return `
-          <div class="border border-slate-200 rounded-xl p-2.5 flex flex-col gap-2 ${item.paid ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50/70'}">
-            <div class="flex items-center justify-between gap-2">
-              <label class="flex items-center gap-2.5 cursor-pointer min-w-0">
-                <input type="checkbox" ${item.paid ? 'checked' : ''} onchange="togglePinjolPaid('${item.id}', this.checked)"
-                  class="w-4 h-4 accent-emerald-600 rounded shrink-0">
-                <span class="text-xs font-bold ${item.paid ? 'line-through text-slate-400' : 'text-slate-800'} truncate">${item.provider}</span>
-              </label>
-              <button type="button" onclick="deletePinjolItem('${item.id}')" class="text-slate-300 hover:text-rose-500 text-xs px-1" aria-label="Hapus tagihan">
-                <i class="fas fa-times"></i>
+      if (items.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-6 space-y-2">
+            <p class="text-xs text-slate-400">Belum ada angsuran di bulan ini.</p>
+            <div class="flex justify-center gap-2 flex-wrap">
+              <button type="button" onclick="openScheduleGenModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-2 rounded-xl">
+                <i class="fas fa-calendar-plus mr-1"></i>Auto Jadwal Tenor
+              </button>
+              <button type="button" onclick="openBulkPinjolModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-3 py-2 rounded-xl">
+                <i class="fas fa-layer-group mr-1"></i>Input Banyak Sekaligus
               </button>
             </div>
-            <div class="grid grid-cols-2 gap-2">
-              <input type="number" min="0" step="any" value="${item.amount || ''}" placeholder="Nominal Rp"
-                ${item.paid ? 'disabled' : ''}
-                onchange="updatePinjolField('${item.id}', 'amount', this.value)"
-                class="border border-slate-200 bg-white rounded-lg px-2 py-1 text-xs outline-none disabled:opacity-60">
-              <select ${item.paid ? 'disabled' : ''} onchange="updatePinjolField('${item.id}', 'account', this.value)"
-                class="border border-slate-200 bg-white rounded-lg px-2 py-1 text-xs outline-none disabled:opacity-60">
-                ${opts}
-              </select>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = items.map(item => {
+        const labelAngsuran = formatAngsuranLabel(item);
+        return `
+          <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2.5 ${item.paid ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50/70'}">
+            <label class="flex items-start gap-2.5 cursor-pointer min-w-0 flex-1">
+              <input type="checkbox" ${item.paid ? 'checked' : ''} onchange="togglePinjolPaid('${item.id}', this.checked)"
+                class="w-4 h-4 mt-0.5 accent-emerald-600 rounded shrink-0">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold ${item.paid ? 'line-through text-slate-400' : 'text-slate-800'} truncate">${item.provider}</span>
+                  <span class="text-[10px] font-semibold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">${labelAngsuran}</span>
+                </div>
+                <p class="text-[11px] font-semibold text-slate-600 mt-0.5">
+                  Rp ${Number(item.amount || 0).toLocaleString('id-ID')}
+                  <span class="font-normal text-slate-400">• Potong: ${item.account}</span>
+                </p>
+              </div>
+            </label>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="openEditPinjolModal('${item.id}')" class="text-slate-400 hover:text-amber-600 p-1.5 text-xs" title="Edit app & angsuran ke-" aria-label="Edit angsuran">
+                <i class="fas fa-pen"></i>
+              </button>
+              <button type="button" onclick="deletePinjolItem('${item.id}')" class="text-slate-300 hover:text-rose-500 p-1.5 text-xs" title="Hapus angsuran" aria-label="Hapus angsuran">
+                <i class="fas fa-trash"></i>
+              </button>
             </div>
           </div>
         `;
       }).join('');
     }
 
-    function updatePinjolField(id, field, value) {
+    function makeBulkRowHtml(idx, seed = {}) {
+      const accounts = getNonKasbonAccounts();
+      const accOpts = accounts.map(a => `<option value="${a}" ${(seed.account || accounts[0]) === a ? 'selected' : ''}>${a}</option>`).join('');
+      return `
+        <div class="bulk-row border border-slate-200 bg-slate-50 rounded-xl p-2.5 space-y-2" data-row="${idx}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-slate-500">Angsuran #${idx + 1}</span>
+            <button type="button" onclick="this.closest('.bulk-row').remove(); renumberBulkRows();" class="text-slate-400 hover:text-rose-500 text-xs">
+              <i class="fas fa-times"></i> Hapus baris
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <input type="text" list="appSuggestions" value="${seed.provider || ''}" placeholder="Nama app (mis. AdaKami)"
+              class="bulk-provider col-span-2 border bg-white rounded-lg px-2.5 py-1.5 text-xs outline-none">
+            <div class="flex items-center gap-1">
+              <input type="number" min="1" value="${seed.installmentNo || (idx + 1)}" title="Angsuran keberapa" placeholder="Ke-"
+                class="bulk-no w-1/2 border bg-white rounded-lg px-2 py-1.5 text-xs outline-none text-center">
+              <span class="text-[10px] text-slate-400">/</span>
+              <input type="number" min="1" value="${seed.totalTenor || 6}" title="Total tenor" placeholder="Tenor"
+                class="bulk-tenor w-1/2 border bg-white rounded-lg px-2 py-1.5 text-xs outline-none text-center">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="number" min="0" step="any" value="${seed.amount || ''}" placeholder="Nominal Rp"
+              class="bulk-amount border bg-white rounded-lg px-2.5 py-1.5 text-xs outline-none">
+            <select class="bulk-account border bg-white rounded-lg px-2 py-1.5 text-xs outline-none">
+              ${accOpts}
+            </select>
+          </div>
+        </div>
+      `;
+    }
+
+    function renumberBulkRows() {
+      document.querySelectorAll('#bulkRowsContainer .bulk-row').forEach((row, i) => {
+        const lbl = row.querySelector('span');
+        if (lbl) lbl.innerText = 'Angsuran #' + (i + 1);
+      });
+    }
+
+    function addBulkRow(seed = {}) {
+      const container = document.getElementById('bulkRowsContainer');
+      const idx = container.querySelectorAll('.bulk-row').length;
+      container.insertAdjacentHTML('beforeend', makeBulkRowHtml(idx, seed));
+    }
+
+    function openBulkPinjolModal() {
+      const container = document.getElementById('bulkRowsContainer');
+      container.innerHTML = '';
+      addBulkRow({ provider: 'SPayLater', installmentNo: 1, totalTenor: 3 });
+      addBulkRow({ provider: 'AdaKami', installmentNo: 1, totalTenor: 6 });
+      addBulkRow({ provider: '', installmentNo: 1, totalTenor: 6 });
+      document.getElementById('bulkPinjolModal').classList.remove('hidden');
+    }
+
+    function closeBulkPinjolModal() {
+      document.getElementById('bulkPinjolModal').classList.add('hidden');
+    }
+
+    async function submitBulkPinjol(e) {
+      e.preventDefault();
+      const month = document.getElementById('monthFilter').value;
+      const rows = Array.from(document.querySelectorAll('#bulkRowsContainer .bulk-row'));
+      const newItems = [];
+
+      rows.forEach((row, i) => {
+        const provider = row.querySelector('.bulk-provider').value.trim();
+        const installmentNo = Math.max(1, Number(row.querySelector('.bulk-no').value) || 1);
+        const totalTenor = Math.max(installmentNo, Number(row.querySelector('.bulk-tenor').value) || installmentNo);
+        const amount = Number(row.querySelector('.bulk-amount').value) || 0;
+        const account = row.querySelector('.bulk-account').value;
+        if (provider) {
+          newItems.push({
+            id: 'PJ-' + Date.now() + '-' + i + '-' + Math.floor(Math.random() * 1000),
+            provider,
+            installmentNo,
+            totalTenor,
+            amount,
+            account,
+            month,
+            paid: false,
+            txId: ''
+          });
+        }
+      });
+
+      if (newItems.length === 0) {
+        alert('Isi minimal satu nama aplikasi angsuran.');
+        return;
+      }
+
       const store = getLocalStore();
-      const target = (store.pinjol || []).find(p => p.id === id);
-      if (!target) return;
-      target[field] = field === 'amount' ? (Number(value) || 0) : value;
+      store.pinjol = [...(store.pinjol || []), ...newItems];
       store.pinjolDirty = true;
       saveLocalStore(store);
+      closeBulkPinjolModal();
+      renderLocalState();
+      if (navigator.onLine && isApiConfigured()) {
+        await syncNow(false);
+      }
+    }
+
+    function openSinglePinjolModal() {
+      document.getElementById('editPinjolTitle').innerText = 'Tambah Angsuran';
+      document.getElementById('editPinjolId').value = '';
+      document.getElementById('editPinjolProvider').value = '';
+      document.getElementById('editPinjolNo').value = '1';
+      document.getElementById('editPinjolTenor').value = '6';
+      document.getElementById('editPinjolAmount').value = '';
+      const accs = getNonKasbonAccounts();
+      document.getElementById('editPinjolAccount').innerHTML = accs.map(a => `<option value="${a}">${a}</option>`).join('');
+      document.getElementById('editPinjolModal').classList.remove('hidden');
+    }
+
+    function openEditPinjolModal(id) {
+      const store = getLocalStore();
+      const item = (store.pinjol || []).find(p => p.id === id);
+      if (!item) return;
+
+      document.getElementById('editPinjolTitle').innerText = 'Edit App & Angsuran';
+      document.getElementById('editPinjolId').value = item.id;
+      document.getElementById('editPinjolProvider').value = item.provider || '';
+      document.getElementById('editPinjolNo').value = item.installmentNo || 1;
+      document.getElementById('editPinjolTenor').value = item.totalTenor || item.installmentNo || 1;
+      document.getElementById('editPinjolAmount').value = item.amount || 0;
+
+      const accs = getNonKasbonAccounts();
+      const sel = document.getElementById('editPinjolAccount');
+      sel.innerHTML = accs.map(a => `<option value="${a}" ${item.account === a ? 'selected' : ''}>${a}</option>`).join('');
+      document.getElementById('editPinjolModal').classList.remove('hidden');
+    }
+
+    function closeEditPinjolModal() {
+      document.getElementById('editPinjolModal').classList.add('hidden');
+    }
+
+    async function submitEditPinjol(e) {
+      e.preventDefault();
+      const id = document.getElementById('editPinjolId').value;
+      const provider = document.getElementById('editPinjolProvider').value.trim();
+      const installmentNo = Math.max(1, Number(document.getElementById('editPinjolNo').value) || 1);
+      const totalTenor = Math.max(installmentNo, Number(document.getElementById('editPinjolTenor').value) || installmentNo);
+      const amount = Number(document.getElementById('editPinjolAmount').value) || 0;
+      const account = document.getElementById('editPinjolAccount').value;
+      const month = document.getElementById('monthFilter').value;
+      if (!provider) return;
+
+      const store = getLocalStore();
+      store.pinjol = Array.isArray(store.pinjol) ? store.pinjol : [];
+
+      if (id) {
+        const target = store.pinjol.find(p => p.id === id);
+        if (target) {
+          target.provider = provider;
+          target.installmentNo = installmentNo;
+          target.totalTenor = totalTenor;
+          target.amount = amount;
+          target.account = account;
+
+          if (target.paid && target.txId) {
+            const tx = (store.transactions || []).find(t => String(t.id) === String(target.txId));
+            if (tx) {
+              tx.amount = amount;
+              tx.account = account;
+              tx.note = `Bayar ${provider} (${formatAngsuranLabel(target)})`;
+              tx._pending = true;
+              store.pendingAdds = (store.pendingAdds || []).filter(a => String(a.id) !== String(tx.id));
+              store.pendingAdds.push(tx);
+            }
+          }
+        }
+      } else {
+        store.pinjol.push({
+          id: 'PJ-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+          provider,
+          installmentNo,
+          totalTenor,
+          amount,
+          account,
+          month,
+          paid: false,
+          txId: ''
+        });
+      }
+
+      store.pinjolDirty = true;
+      saveLocalStore(store);
+      closeEditPinjolModal();
+      renderLocalState();
+      if (navigator.onLine && isApiConfigured()) {
+        await syncNow(false);
+      }
     }
 
     async function togglePinjolPaid(id, checked) {
@@ -542,7 +981,7 @@
       if (checked) {
         let amt = Number(target.amount) || 0;
         if (amt <= 0) {
-          const input = prompt(`Masukkan nominal tagihan ${target.provider} (Rp):`);
+          const input = prompt(`Masukkan nominal ${target.provider} (${formatAngsuranLabel(target)}) (Rp):`);
           amt = Number(input);
           if (!amt || amt <= 0) {
             renderLocalState();
@@ -561,7 +1000,7 @@
           account: target.account || 'Tunai',
           amount: amt,
           date: txDate,
-          note: `Bayar ${target.provider}`,
+          note: `Bayar ${target.provider} (${formatAngsuranLabel(target)})`,
           _pending: true
         };
         target.paid = true;
@@ -603,47 +1042,6 @@
       store.pinjol = (store.pinjol || []).filter(p => p.id !== id);
       store.pinjolDirty = true;
       saveLocalStore(store);
-      renderLocalState();
-      if (navigator.onLine && isApiConfigured()) {
-        await syncNow(false);
-      }
-    }
-
-    function openPinjolModal() {
-      const master = getMasterDataLocal();
-      const nonKasbonAccounts = (master.accounts || ['Tunai', 'Bank CIMB', 'E-Wallet'])
-        .filter(a => a !== 'Kasbon / Talangan Kantor');
-      document.getElementById('pinjolAccount').innerHTML = nonKasbonAccounts.map(a => `<option value="${a}">${a}</option>`).join('');
-      document.getElementById('pinjolModal').classList.remove('hidden');
-    }
-
-    function closePinjolModal() {
-      document.getElementById('pinjolModal').classList.add('hidden');
-      document.getElementById('pinjolForm').reset();
-    }
-
-    async function submitPinjolForm(e) {
-      e.preventDefault();
-      const provider = document.getElementById('pinjolProvider').value.trim();
-      const amount = Number(document.getElementById('pinjolAmount').value) || 0;
-      const account = document.getElementById('pinjolAccount').value;
-      const month = document.getElementById('monthFilter').value;
-      if (!provider || amount <= 0) return;
-
-      const store = getLocalStore();
-      store.pinjol = Array.isArray(store.pinjol) ? store.pinjol : [];
-      store.pinjol.push({
-        id: 'PJ-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-        provider,
-        amount,
-        account,
-        month,
-        paid: false,
-        txId: ''
-      });
-      store.pinjolDirty = true;
-      saveLocalStore(store);
-      closePinjolModal();
       renderLocalState();
       if (navigator.onLine && isApiConfigured()) {
         await syncNow(false);
@@ -829,8 +1227,12 @@
               const stillPending = (store.transactions || []).filter(t => t._pending);
               store.transactions = [...fetchedClean, ...stillPending, ...otherMonths];
             }
-            if (dashJson && Array.isArray(dashJson.pinjol) && dashJson.pinjol.length > 0 && !store.pinjolDirty) {
-              store.pinjol = dashJson.pinjol;
+            if (dashJson && Array.isArray(dashJson.pinjol) && !store.pinjolDirty) {
+              store.pinjol = dashJson.pinjol.map(p => ({
+                ...p,
+                installmentNo: Number(p.installmentNo) || 1,
+                totalTenor: Number(p.totalTenor) || 1
+              }));
             }
           }
         }
