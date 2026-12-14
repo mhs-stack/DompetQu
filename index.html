@@ -1,694 +1,576 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#713f22">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.json">
-<title>CILOK POS</title>
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#f1eee8;color:#29251f;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
-.app{max-width:480px;min-height:100vh;margin:auto;background:#faf9f6;padding-bottom:135px;position:relative}
-header{background:#fff;padding:14px 16px;border-bottom:1px solid #eae5dc;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
-.brand{font-size:18px;font-weight:850;color:#713f22}.sub,.muted{color:#8d857b;font-size:12px}
-main{padding:15px}.panel{display:none}.panel.on{display:block}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
-.stat,.card{background:#fff;border:1px solid #eae5dc;border-radius:16px;padding:13px;margin-bottom:11px}
-.value{font-size:19px;font-weight:850;margin-top:4px}
-button{cursor:pointer;font:inherit}.btn{border:0;background:#713f22;color:white;border-radius:12px;padding:13px;font-weight:750;width:100%}
-.btn:active{opacity:.9}.outline{background:#fff;border:1px solid #e3d8cb;color:#713f22;border-radius:11px;padding:9px 12px;font-weight:650}
-.danger{background:#fff5f5;border:1px solid #f3c6c6;color:#b42318;border-radius:11px;padding:9px 12px;font-weight:650}
-.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(480px,100%);display:flex;background:#fff;border-top:1px solid #eae5dc;justify-content:space-around;padding:8px 2px max(10px,env(safe-area-inset-bottom));z-index:12}
-.nav button{border:0;background:transparent;color:#999;font-size:11px;padding:4px;flex:1}.nav button.active{color:#713f22;font-weight:800}.nav span{display:block;font-size:18px;margin-bottom:2px}
-.search,select{width:100%;border:1px solid #e4dbd0;border-radius:12px;padding:11px 12px;background:#fff;margin:8px 0;font:inherit}
-.filters{display:flex;gap:7px;overflow:auto;margin-bottom:12px;padding-bottom:2px}.filter{border:1px solid #e4dbd0;background:#fff;border-radius:30px;padding:7px 13px;white-space:nowrap;font-size:12px}.filter.sel{background:#713f22;color:#fff;border-color:#713f22}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.prod{border:1px solid #eae5dc;background:#fff;border-radius:15px;padding:11px;text-align:left;position:relative}.prod:active{transform:scale(.98)}
-.emoji{height:58px;background:#f4e9dc;border-radius:11px;display:grid;place-items:center;font-size:30px;margin-bottom:8px}.price{font-weight:800;color:#713f22;font-size:13px;margin-top:4px}
-.badge{position:absolute;top:8px;right:8px;background:#faf2e9;color:#713f22;font-size:10px;font-weight:700;padding:3px 7px;border-radius:20px;border:1px solid #e6d7c5}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0}.qty{display:flex;align-items:center;gap:7px}.qty button{width:30px;height:30px;border:1px solid #e6ddd3;background:#fff;border-radius:8px;font-weight:700}
-.total{font-size:22px;font-weight:850}.receipt{background:#fff;border:1px dashed #cbb9a6;border-radius:14px;padding:14px}.success{background:#e8f3e6;color:#28613a;padding:13px;border-radius:12px}
-.payopt{padding:10px 14px;border:1px solid #e5dbcf;border-radius:10px;background:white;flex:1;font-weight:650}.payopt.sel{border:2px solid #713f22;background:#faf2e9;color:#713f22}
-h2{font-size:20px;margin:12px 0 6px}
-
-.sticky-cart{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);width:min(456px,calc(100% - 24px));background:#713f22;color:#fff;border-radius:14px;padding:11px 14px;display:none;align-items:center;justify-content:space-between;box-shadow:0 8px 20px rgba(41,37,31,.22);z-index:11}
-.sticky-cart.show{display:flex}
-.sticky-cart button{background:#fff;color:#713f22;border:0;border-radius:10px;padding:8px 13px;font-weight:800;font-size:13px}
-
-.lockscreen{position:fixed;inset:0;background:#faf9f6;z-index:999;display:flex;align-items:center;justify-content:center;padding:20px}
-.lockbox{width:100%;max-width:380px;background:#fff;border:1px solid #eae5dc;border-radius:20px;padding:24px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.06)}
-.pw-wrap{position:relative;margin:14px 0}
-.pw-wrap input{width:100%;border:1px solid #e4dbd0;border-radius:12px;padding:13px 44px 13px 14px;font-size:16px;background:#faf9f6}
-.pw-eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:transparent;padding:6px;color:#713f22;display:grid;place-items:center}
-.sync-pill{font-size:11px;padding:4px 9px;border-radius:20px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
-.sync-ok{background:#e8f3e6;color:#28613a}.sync-wait{background:#fef3c7;color:#92400e}.sync-off{background:#fee2e2;color:#991b1b}
-.quick-cash{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
-.quick-cash button{border:1px solid #e4dbd0;background:#fff;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:650}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Keuanganku — Offline & Sync</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#059669">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Keuanganku">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 </head>
-<body>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-12">
 
-<div class="lockscreen" id="lockscreen">
-  <div class="lockbox">
-    <div style="font-size:42px;margin-bottom:6px">🥢</div>
-    <div class="brand" style="font-size:22px">CILOK POS</div>
-    <div class="muted" style="margin-top:4px">Masukkan sandi kasir untuk membuka aplikasi</div>
-    <form id="unlockForm" autocomplete="off">
-      <div class="pw-wrap">
-        <input type="password" id="loginPw" placeholder="Masukkan sandi..." required>
-        <button type="button" class="pw-eye" data-toggle-pw="loginPw" aria-label="Tampilkan atau sembunyikan sandi">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+  <!-- Layar Login Pertama Kali -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-lg border border-slate-200 p-6 space-y-5">
+      <div class="text-center space-y-1">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-2xl shadow">
+          <i class="fas fa-wallet"></i>
+        </div>
+        <h1 class="text-xl font-black text-slate-800 pt-2">Masuk Keuanganku</h1>
+        <p class="text-xs text-slate-500">Bisa dipakai offline di HP &amp; laptop, lalu otomatis tersinkron saat online.</p>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Username / Email Akun</label>
+          <input type="text" id="loginUsername" required autocomplete="username" placeholder="contoh: maulidina@gmail.com atau mhs"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+          <div class="relative flex items-center">
+            <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Masukkan password"
+              class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 pr-11 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+            <button type="button" onclick="togglePasswordVisibility()" aria-label="Tampilkan atau sembunyikan password"
+              class="absolute right-3 text-slate-500 hover:text-slate-800 p-1">
+              <i id="eyeIcon" class="fas fa-eye"></i>
+            </button>
+          </div>
+          <p id="loginHint" class="text-[11px] text-slate-400 mt-1">Pertama kali masuk di perangkat ini akan menyimpan kredensial lokal untuk akses offline.</p>
+        </div>
+
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm shadow transition">
+          Masuk Aplikasi
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Aplikasi Utama -->
+  <div id="appScreen" class="hidden">
+    <header class="bg-emerald-600 text-white p-4 shadow-md sticky top-0 z-20">
+      <div class="max-w-md mx-auto flex justify-between items-center gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base truncate"><i class="fas fa-wallet mr-1.5"></i>Keuanganku</h1>
+            <span id="networkBadge" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-800 text-emerald-100">
+              Memeriksa...
+            </span>
+          </div>
+          <p id="activeUserDisplay" class="text-[11px] text-emerald-100 truncate"></p>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <input type="month" id="monthFilter" onchange="refreshAll(false)" class="bg-emerald-700 text-white text-xs rounded-lg px-2 py-1.5 outline-none">
+          <button onclick="syncNow(true)" title="Sinkronkan Sekarang" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs rounded-lg px-2.5 py-1.5">
+            <i id="syncIcon" class="fas fa-sync-alt"></i>
+          </button>
+          <button onclick="logout()" title="Keluar / Ganti Akun" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs rounded-lg px-2.5 py-1.5">
+            <i class="fas fa-sign-out-alt"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-md mx-auto p-4 space-y-4">
+      <div id="queueBanner" class="hidden bg-sky-50 border border-sky-200 text-sky-900 rounded-xl p-3 text-xs flex justify-between items-center">
+        <span><i class="fas fa-cloud-upload-alt mr-1.5 text-sky-600"></i><strong id="queueCount">0</strong> perubahan menunggu sinkronisasi</span>
+        <button onclick="syncNow(true)" class="bg-sky-600 text-white font-semibold px-2.5 py-1 rounded-lg text-[11px]">Sinkron</button>
+      </div>
+
+      <!-- Widget Kasbon Kantor -->
+      <div class="bg-amber-500 text-white p-4 rounded-xl shadow-sm flex justify-between items-center">
+        <div>
+          <p class="text-xs font-medium text-amber-100"><i class="fas fa-building mr-1"></i>Talangan Kantor Belum Cair</p>
+          <p id="pendingKasbon" class="text-xl font-black">Rp 0</p>
+        </div>
+        <span class="text-[10px] bg-amber-600 text-amber-100 px-2 py-1 rounded">Perlu Reimburse</span>
+      </div>
+
+      <!-- Ringkasan Pribadi -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500 font-medium">Pemasukan Pribadi</p>
+          <p id="totalIncome" class="text-base font-bold text-emerald-600">Rp 0</p>
+        </div>
+        <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-100">
+          <p class="text-xs text-slate-500 font-medium">Pengeluaran Pribadi</p>
+          <p id="totalExpense" class="text-base font-bold text-rose-600">Rp 0</p>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex justify-between items-center">
+        <div>
+          <p class="text-xs text-slate-500 font-medium">Sisa Arus Kas Pribadi</p>
+          <p id="netBalance" class="text-xl font-black text-slate-800">Rp 0</p>
+        </div>
+        <div class="text-right">
+          <span class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-semibold">
+            <i class="fas fa-briefcase mr-1"></i><span id="sideIncomeCount">0</span>x Hari Kerja
+          </span>
+        </div>
+      </div>
+
+      <!-- Tombol Tambah -->
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button onclick="openForm('Pemasukan')" class="bg-emerald-500 hover:bg-emerald-600 text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm flex items-center justify-center gap-2">
+          <i class="fas fa-plus-circle"></i> + Pemasukan
+        </button>
+        <button onclick="openForm('Pengeluaran')" class="bg-rose-500 hover:bg-rose-600 text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm flex items-center justify-center gap-2">
+          <i class="fas fa-minus-circle"></i> - Pengeluaran
         </button>
       </div>
-      <div id="loginErr" style="color:#b42318;font-size:12px;margin-bottom:10px;min-height:16px"></div>
-      <button type="submit" class="btn">Buka Aplikasi</button>
-    </form>
-    <div class="muted" style="margin-top:14px;font-size:11px">Sandi default awal: <b>123456</b> (ubah di menu Pengaturan)</div>
-  </div>
-</div>
 
-<div class="app" id="app">
-<header>
-  <div style="display:flex;align-items:center;gap:9px">
-    <div style="font-size:26px">🥢</div>
-    <div>
-      <div class="brand">CILOK POS</div>
-      <div id="syncBadge" class="sync-pill sync-ok">● Tersinkron</div>
+      <!-- Riwayat Transaksi -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4">
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="text-sm font-bold text-slate-700">Riwayat Transaksi</h2>
+          <span id="lastSyncLabel" class="text-[10px] text-slate-400"></span>
+        </div>
+        <div id="txList" class="space-y-3 divide-y divide-slate-100">
+          <p class="text-center text-xs text-slate-400 py-4">Memuat data...</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Form Transaksi -->
+  <div id="formModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-lg space-y-4">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 id="formTitle" class="font-bold text-slate-800">Tambah Transaksi</h3>
+        <button onclick="closeForm()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-lg"></i></button>
+      </div>
+
+      <form id="txForm" onsubmit="submitForm(event)" class="space-y-3">
+        <input type="hidden" id="txType">
+
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Nominal (Rp)</label>
+          <input type="number" id="txAmount" min="1" step="any" required placeholder="0"
+            class="w-full border rounded-lg p-2.5 text-lg font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Kategori</label>
+          <select id="txCategory" required class="w-full border rounded-lg p-2 text-sm bg-white outline-none"></select>
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Sumber Akun / Dompet</label>
+          <select id="txAccount" required class="w-full border rounded-lg p-2 text-sm bg-white outline-none"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Tanggal</label>
+            <input type="date" id="txDate" required class="w-full border rounded-lg p-2 text-sm outline-none">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Catatan</label>
+            <input type="text" id="txNote" placeholder="Contoh: WiFi / Meta Ads" class="w-full border rounded-lg p-2 text-sm outline-none">
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <button type="submit" id="btnSubmit" class="w-full bg-emerald-600 text-white font-semibold py-2.5 rounded-xl text-sm hover:bg-emerald-700">
+            Simpan Data
+          </button>
+        </div>
+      </form>
     </div>
   </div>
-  <div style="display:flex;gap:6px">
-    <button class="outline" id="btnSyncNow" title="Sinkronkan sekarang" style="padding:7px 10px">↻</button>
-    <button class="outline" data-go="settings" title="Pengaturan" style="padding:7px 10px">⚙️</button>
-    <button class="outline" id="btnLock" title="Kunci layar" style="padding:7px 10px">🔒</button>
-  </div>
-</header>
 
-<main>
-<section class="panel on" data-panel="home">
-  <div style="font-size:20px;font-weight:850">Ringkasan Hari Ini 👋</div>
-  <div class="muted" id="todayLabel"></div>
-  <div class="stats">
-    <div class="stat"><div class="muted">Omzet Hari Ini</div><div class="value" id="omzet">Rp0</div></div>
-    <div class="stat"><div class="muted">Laba Kotor (HPP Riil)</div><div class="value" id="profit">Rp0</div></div>
-    <div class="stat"><div class="muted">Pengeluaran</div><div class="value" id="expenseHome" style="color:#b42318">Rp0</div></div>
-    <div class="stat"><div class="muted">Laba Bersih</div><div class="value" id="netProfit" style="color:#28613a">Rp0</div></div>
-  </div>
-  <div class="card">
-    <b>Mulai berjualan</b>
-    <p class="muted" style="margin:5px 0 12px">Buka kasir, pilih produk cilok/minuman, lalu selesaikan transaksi.</p>
-    <button class="btn" data-go="cashier">＋ Buka Kasir</button>
-  </div>
-  <div class="card">
-    <div class="row" style="padding-top:0"><b>Transaksi Terakhir</b><span class="muted" id="trxCount">0 trx</span></div>
-    <div id="lastList" class="muted">Belum ada transaksi hari ini.</div>
-  </div>
-</section>
+  <script>
+    // GANTI URL DI BAWAH INI DENGAN URL WEB APP (/exec) GOOGLE APPS SCRIPT ANDA
+    const API_URL = 'https://script.google.com/macros/s/GANTI_DENGAN_DEPLOYMENT_ID_ANDA/exec';
 
-<section class="panel" data-panel="cashier">
-  <div style="font-size:20px;font-weight:850">Kasir</div>
-  <input class="search" id="search" placeholder="Cari produk...">
-  <div class="filters">
-    <button class="filter sel" data-cat="Semua">Semua</button>
-    <button class="filter" data-cat="Cilok">Cilok</button>
-    <button class="filter" data-cat="Minuman">Minuman</button>
-    <button class="filter" data-cat="Tambahan">Tambahan</button>
-  </div>
-  <div class="grid" id="products"></div>
-
-  <div class="card" id="cartBox" style="margin-top:14px">
-    <div class="row"><b>Keranjang Belanja</b><button class="danger" id="clearCart" style="padding:4px 9px;font-size:11px">Kosongkan</button></div>
-    <div id="cart"><div class="muted">Belum ada produk dipilih.</div></div>
-    <div class="row" style="border-top:1px solid #eee;margin-top:6px"><b>Total</b><span class="total" id="total">Rp0</span></div>
-    <button class="btn" id="checkout">Lanjut Pembayaran →</button>
-  </div>
-</section>
-
-<section class="panel" data-panel="payment">
-  <button class="outline" data-go="cashier">← Kembali</button>
-  <h2>Pembayaran</h2>
-  <div class="card">
-    <div class="muted">Total tagihan</div>
-    <div class="total" id="paytotal">Rp0</div>
-  </div>
-  <div style="font-weight:750;margin:12px 0 8px">Metode pembayaran</div>
-  <div class="filters">
-    <button class="payopt sel" data-method="Tunai">💵 Tunai</button>
-    <button class="payopt" data-method="QRIS">▦ QRIS</button>
-    <button class="payopt" data-method="Transfer">🏦 Transfer</button>
-  </div>
-  <div id="casharea" class="card">
-    <label class="muted">Uang diterima dari pembeli</label>
-    <input class="search" id="cash" type="number" inputmode="numeric" placeholder="0">
-    <div class="quick-cash" id="quickCash">
-      <button type="button" data-qcash="exact">Uang Pas</button>
-      <button type="button" data-qcash="5000">Rp5.000</button>
-      <button type="button" data-qcash="10000">Rp10.000</button>
-      <button type="button" data-qcash="20000">Rp20.000</button>
-      <button type="button" data-qcash="50000">Rp50.000</button>
-    </div>
-    <div class="row" style="border-top:1px solid #eee"><span>Kembalian</span><b id="change" style="font-size:17px;color:#28613a">Rp0</b></div>
-  </div>
-  <button class="btn" id="finish">✓ Selesaikan Transaksi</button>
-</section>
-
-<section class="panel" data-panel="done">
-  <div class="success"><b>✓ Transaksi berhasil disimpan!</b><div class="muted" style="color:#28613a" id="syncNote">Tersimpan di perangkat & siap sinkron.</div></div>
-  <div class="receipt" style="margin:14px 0">
-    <div style="text-align:center;font-weight:850">CILOK POS</div>
-    <div class="muted" style="text-align:center" id="receiptId"></div>
-    <hr style="border:0;border-top:1px dashed #ccc;margin:10px 0">
-    <div id="receiptlines"></div>
-    <hr style="border:0;border-top:1px dashed #ccc;margin:10px 0">
-    <div class="row"><b>Total</b><b id="receipttotal"></b></div>
-    <div class="muted" id="receiptmethod"></div>
-  </div>
-  <button class="btn" id="newtrx">＋ Transaksi Baru</button>
-  <button class="outline" style="width:100%;margin-top:9px" data-go="home">Kembali ke Dashboard</button>
-</section>
-
-<section class="panel" data-panel="stock">
-  <div style="font-size:20px;font-weight:850">Stok & Harga Modal (HPP)</div>
-  <div class="muted">Kelola stok dan HPP per item produk</div>
-  <div class="card" style="margin-top:12px" id="stocklist"></div>
-</section>
-
-<section class="panel" data-panel="reports">
-  <div style="font-size:20px;font-weight:850">Laporan & Pengeluaran</div>
-  <div class="card" style="margin-top:12px">
-    <b>Rekap Metode Pembayaran (Hari Ini)</b>
-    <div class="row"><span>💵 Tunai (Kas Laci)</span><b id="repTunai">Rp0</b></div>
-    <div class="row"><span>▦ QRIS</span><b id="repQris">Rp0</b></div>
-    <div class="row"><span>🏦 Transfer</span><b id="repTransfer">Rp0</b></div>
-    <hr style="border:0;border-top:1px solid #eee">
-    <div class="row"><span>Total Omzet</span><b id="romzet">Rp0</b></div>
-    <div class="row"><span>Total HPP Riil</span><b id="rhpp">Rp0</b></div>
-    <div class="row"><span>Pengeluaran Operasional</span><b id="rexp" style="color:#b42318">Rp0</b></div>
-    <div class="row"><b>Laba Bersih Hari Ini</b><b id="rlaba" style="color:#28613a">Rp0</b></div>
-  </div>
-
-  <div class="card">
-    <b>Catat Pengeluaran Operasional</b>
-    <div class="muted">Contoh: Gas LPG, plastik, tusuk cilok, es batu</div>
-    <input class="search" id="expDesc" placeholder="Keterangan pengeluaran...">
-    <input class="search" id="expAmt" type="number" inputmode="numeric" placeholder="Nominal (Rp)...">
-    <select id="expSource">
-      <option value="Kas Laci">Sumber: Kas Laci (Tunai)</option>
-      <option value="Rekening/Dompet">Sumber: Rekening / E-Wallet</option>
-    </select>
-    <button class="btn" id="addExpense" style="margin-top:6px">＋ Simpan Pengeluaran</button>
-  </div>
-  <div class="card">
-    <b>Riwayat Pengeluaran Hari Ini</b>
-    <div id="expList" class="muted" style="margin-top:6px">Belum ada pengeluaran dicatat.</div>
-  </div>
-</section>
-
-<section class="panel" data-panel="settings">
-  <button class="outline" data-go="home">← Kembali</button>
-  <h2>Pengaturan</h2>
-
-  <div class="card">
-    <b>Ubah Sandi Aplikasi</b>
-    <p class="muted" style="margin:4px 0 10px">Sandi baru akan langsung aktif dan tersinkron ke perangkat lain.</p>
-    <form id="changePwForm" autocomplete="off">
-      <label class="muted">Sandi saat ini</label>
-      <div class="pw-wrap" style="margin:6px 0 10px">
-        <input type="password" id="oldPw" placeholder="Sandi saat ini" required>
-        <button type="button" class="pw-eye" data-toggle-pw="oldPw" aria-label="Tampilkan sandi saat ini">👁️</button>
-      </div>
-
-      <label class="muted">Sandi baru (minimal 4 karakter)</label>
-      <div class="pw-wrap" style="margin:6px 0 10px">
-        <input type="password" id="newPw" placeholder="Sandi baru" minlength="4" required>
-        <button type="button" class="pw-eye" data-toggle-pw="newPw" aria-label="Tampilkan sandi baru">👁️</button>
-      </div>
-
-      <label class="muted">Ulangi sandi baru</label>
-      <div class="pw-wrap" style="margin:6px 0 12px">
-        <input type="password" id="confirmPw" placeholder="Ketik ulang sandi baru" minlength="4" required>
-        <button type="button" class="pw-eye" data-toggle-pw="confirmPw" aria-label="Tampilkan konfirmasi sandi">👁️</button>
-      </div>
-      <div id="pwMsg" style="font-size:12px;margin-bottom:10px"></div>
-      <button type="submit" class="btn">Simpan Sandi Baru</button>
-    </form>
-  </div>
-
-  <div class="card">
-    <b>Sinkronisasi Cloud (Google Sheets)</b>
-    <p class="muted" style="margin:4px 0 8px">Tempel URL Web App Google Apps Script agar data tersinkron antar HP & laptop.</p>
-    <input class="search" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
-    <input class="search" id="deviceNameInput" placeholder="Nama Perangkat (misal: HP Kasir 1)">
-    <button class="btn" id="saveSyncCfg">Simpan & Sinkronkan</button>
-    <div class="muted" style="margin-top:8px" id="queueInfo">Antrean belum terkirim: 0 data</div>
-  </div>
-</section>
-</main>
-
-<div class="sticky-cart" id="stickyCart">
-  <div>
-    <div style="font-size:11px;opacity:.9" id="stickyItems">0 item</div>
-    <div style="font-weight:850;font-size:16px" id="stickyTotal">Rp0</div>
-  </div>
-  <button type="button" id="stickyPayBtn">Bayar →</button>
-</div>
-
-<nav class="nav">
-  <button class="active" data-go="home"><span>⌂</span>Home</button>
-  <button data-go="cashier"><span>▣</span>Kasir</button>
-  <button data-go="stock"><span>▤</span>Stok</button>
-  <button data-go="reports"><span>▥</span>Laporan</button>
-</nav>
-</div>
-
-<script>
-(()=>{
-const STORE_KEY = 'cilok_pos_v1';
-const DEFAULT_PRODUCTS = [
-  {id:'PRD-01', n:'Cilok Original', c:'Cilok', p:1000, hpp:450, e:'🥢', s:200, unit:'pcs'},
-  {id:'PRD-02', n:'Cilok Pedas', c:'Cilok', p:1500, hpp:650, e:'🌶️', s:100, unit:'pcs'},
-  {id:'PRD-03', n:'Cilok Isi Ayam/Keju', c:'Cilok', p:2000, hpp:900, e:'🍡', s:80, unit:'pcs'},
-  {id:'PRD-04', n:'Paket Cilok Komplit', c:'Cilok', p:10000, hpp:4500, e:'🥡', s:30, unit:'porsi'},
-  {id:'PRD-05', n:'Es Teh Manis', c:'Minuman', p:3000, hpp:1000, e:'🧋', s:30, unit:'cup'},
-  {id:'PRD-06', n:'Air Mineral', c:'Minuman', p:3000, hpp:1800, e:'💧', s:24, unit:'botol'},
-  {id:'PRD-07', n:'Ekstra Saus Kacang', c:'Tambahan', p:2000, hpp:700, e:'🥜', s:50, unit:'porsi'},
-  {id:'PRD-08', n:'Topping Pilus/Bawang', c:'Tambahan', p:1500, hpp:500, e:'✨', s:50, unit:'porsi'}
-];
-
-async function sha256(text){
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('CILOK_SALT_' + text));
-  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-}
-
-let state = JSON.parse(localStorage.getItem(STORE_KEY) || 'null') || {
-  pwHash: '',
-  pwUpdatedAt: 0,
-  apiUrl: '',
-  deviceName: 'HP Kasir',
-  products: DEFAULT_PRODUCTS,
-  transactions: [],
-  expenses: [],
-  syncQueue: []
-};
-
-function saveState(){
-  localStorage.setItem(STORE_KEY, JSON.stringify(state));
-  updateSyncBadge();
-}
-
-const root = document.getElementById('app');
-let cart = {}, cat = 'Semua', method = 'Tunai';
-const money = n => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');
-const todayStr = () => new Date().toISOString().slice(0,10);
-const cartTotal = () => state.products.reduce((a,p) => a + p.p * (cart[p.id] || 0), 0);
-const cartCount = () => Object.values(cart).reduce((a,b) => a + b, 0);
-
-(async ()=>{
-  if(!state.pwHash){
-    state.pwHash = await sha256('123456');
-    state.pwUpdatedAt = Date.now();
-    saveState();
-  }
-  document.getElementById('apiUrlInput').value = state.apiUrl || '';
-  document.getElementById('deviceNameInput').value = state.deviceName || 'HP Kasir';
-  document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  renderAll();
-  syncNow(true);
-})();
-
-document.addEventListener('click', e => {
-  const eye = e.target.closest('[data-toggle-pw]');
-  if(!eye) return;
-  const inp = document.getElementById(eye.dataset.togglePw);
-  if(inp) inp.type = inp.type === 'password' ? 'text' : 'password';
-});
-
-document.getElementById('unlockForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const val = document.getElementById('loginPw').value;
-  const h = await sha256(val);
-  if(h === state.pwHash){
-    document.getElementById('lockscreen').style.display = 'none';
-    document.getElementById('loginPw').value = '';
-    document.getElementById('loginErr').textContent = '';
-  } else {
-    document.getElementById('loginErr').textContent = 'Sandi salah. Silakan periksa kembali.';
-  }
-});
-
-document.getElementById('btnLock').addEventListener('click', () => {
-  document.getElementById('lockscreen').style.display = 'flex';
-});
-
-document.getElementById('changePwForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const oldV = document.getElementById('oldPw').value;
-  const newV = document.getElementById('newPw').value;
-  const confV = document.getElementById('confirmPw').value;
-  const msg = document.getElementById('pwMsg');
-
-  if(await sha256(oldV) !== state.pwHash){
-    msg.style.color = '#b42318'; msg.textContent = 'Sandi saat ini tidak cocok.'; return;
-  }
-  if(newV !== confV){
-    msg.style.color = '#b42318'; msg.textContent = 'Konfirmasi sandi baru tidak sama.'; return;
-  }
-  state.pwHash = await sha256(newV);
-  state.pwUpdatedAt = Date.now();
-  state.syncQueue.push({
-    type: 'PASSWORD_UPDATE',
-    id: 'PW-' + state.pwUpdatedAt,
-    pwHash: state.pwHash,
-    updatedAt: state.pwUpdatedAt,
-    device: state.deviceName
-  });
-  saveState();
-  e.target.reset();
-  msg.style.color = '#28613a';
-  msg.textContent = '✓ Sandi berhasil diperbarui!';
-  syncNow(true);
-});
-
-function show(page){
-  root.querySelectorAll('[data-panel]').forEach(x => x.classList.toggle('on', x.dataset.panel === page));
-  root.querySelectorAll('.nav [data-go]').forEach(x => x.classList.toggle('active', x.dataset.go === page));
-  updateStickyCart(page);
-  if(page === 'cashier') renderProducts();
-  if(page === 'stock') renderStock();
-  if(page === 'reports' || page === 'home') renderReports();
-  window.scrollTo(0,0);
-}
-
-function updateStickyCart(currentPage){
-  const activePanel = currentPage || root.querySelector('.panel.on')?.dataset.panel;
-  const bar = document.getElementById('stickyCart');
-  const cnt = cartCount();
-  if(activePanel === 'cashier' && cnt > 0){
-    bar.classList.add('show');
-    document.getElementById('stickyItems').textContent = cnt + ' item dipilih';
-    document.getElementById('stickyTotal').textContent = money(cartTotal());
-  } else {
-    bar.classList.remove('show');
-  }
-}
-
-function renderProducts(){
-  const q = (document.getElementById('search').value || '').toLowerCase();
-  document.getElementById('products').innerHTML = state.products
-    .filter(p => (cat === 'Semua' || p.c === cat) && p.n.toLowerCase().includes(q))
-    .map(p => `
-      <button class="prod" data-add="${p.id}">
-        <span class="badge">Stok: ${p.s}</span>
-        <div class="emoji">${p.e}</div>
-        <b style="font-size:13px">${p.n}</b>
-        <div class="price">${money(p.p)}</div>
-        <div class="muted" style="font-size:11px">＋ Tambah</div>
-      </button>
-    `).join('');
-  renderCart();
-}
-
-function renderCart(){
-  const arr = state.products.filter(p => cart[p.id]);
-  document.getElementById('cart').innerHTML = arr.length ? arr.map(p => `
-    <div class="row">
-      <div style="font-size:13px"><b>${p.n}</b><div class="muted">${money(p.p)} × ${cart[p.id]}</div></div>
-      <div class="qty">
-        <button data-qty="${p.id}" data-d="-1">−</button>
-        <b>${cart[p.id]}</b>
-        <button data-qty="${p.id}" data-d="1">＋</button>
-      </div>
-    </div>
-  `).join('') : '<div class="muted" style="padding:8px 0">Belum ada produk dipilih.</div>';
-  document.getElementById('total').textContent = money(cartTotal());
-  updateStickyCart();
-}
-
-function renderStock(){
-  document.getElementById('stocklist').innerHTML = state.products.map(p => `
-    <div class="row" style="border-bottom:1px solid #f2ede6">
-      <div>
-        <b>${p.e} ${p.n}</b>
-        <div class="muted">Jual: ${money(p.p)} • HPP: ${money(p.hpp)}</div>
-      </div>
-      <div style="text-align:right">
-        <div><b>${p.s} ${p.unit}</b></div>
-        <button class="outline" data-addstock="${p.id}" style="padding:4px 9px;font-size:11px;margin-top:4px">＋20 Stok</button>
-      </div>
-    </div>
-  `).join('');
-}
-
-function renderReports(){
-  const tgl = todayStr();
-  const todayTrx = state.transactions.filter(t => t.date === tgl);
-  const todayExp = state.expenses.filter(e => e.date === tgl);
-
-  const omzet = todayTrx.reduce((a,t) => a + t.total, 0);
-  const totalHpp = todayTrx.reduce((a,t) => a + t.totalHpp, 0);
-  const grossProfit = omzet - totalHpp;
-  const totalExp = todayExp.reduce((a,e) => a + e.amount, 0);
-  const netProfit = grossProfit - totalExp;
-
-  const tunai = todayTrx.filter(t => t.method === 'Tunai').reduce((a,t) => a + t.total, 0);
-  const qris = todayTrx.filter(t => t.method === 'QRIS').reduce((a,t) => a + t.total, 0);
-  const transfer = todayTrx.filter(t => t.method === 'Transfer').reduce((a,t) => a + t.total, 0);
-
-  document.getElementById('omzet').textContent = money(omzet);
-  document.getElementById('profit').textContent = money(grossProfit);
-  document.getElementById('expenseHome').textContent = money(totalExp);
-  document.getElementById('netProfit').textContent = money(netProfit);
-  document.getElementById('trxCount').textContent = todayTrx.length + ' trx';
-
-  document.getElementById('lastList').innerHTML = todayTrx.length
-    ? todayTrx.slice(-5).reverse().map(t => `<div class="row" style="border-bottom:1px solid #f4efe8;font-size:12px"><span>${t.time} • ${t.method}</span><b>${money(t.total)}</b></div>`).join('')
-    : 'Belum ada transaksi hari ini.';
-
-  document.getElementById('repTunai').textContent = money(tunai);
-  document.getElementById('repQris').textContent = money(qris);
-  document.getElementById('repTransfer').textContent = money(transfer);
-  document.getElementById('romzet').textContent = money(omzet);
-  document.getElementById('rhpp').textContent = money(totalHpp);
-  document.getElementById('rexp').textContent = money(totalExp);
-  document.getElementById('rlaba').textContent = money(netProfit);
-
-  document.getElementById('expList').innerHTML = todayExp.length
-    ? todayExp.slice().reverse().map(e => `<div class="row" style="border-bottom:1px solid #f4efe8;font-size:12px"><span>${e.desc} <small>(${e.source})</small></span><b style="color:#b42318">-${money(e.amount)}</b></div>`).join('')
-    : 'Belum ada pengeluaran dicatat.';
-}
-
-function renderAll(){
-  renderProducts();
-  renderStock();
-  renderReports();
-  updateSyncBadge();
-}
-
-function goCheckout(){
-  if(!cartTotal()){ alert('Pilih produk dahulu.'); return; }
-  document.getElementById('paytotal').textContent = money(cartTotal());
-  document.getElementById('cash').value = '';
-  document.getElementById('change').textContent = 'Rp0';
-  show('payment');
-}
-
-root.addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if(!b) return;
-
-  if(b.dataset.go){ show(b.dataset.go); return; }
-  if(b.dataset.cat){
-    cat = b.dataset.cat;
-    root.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('sel', x === b));
-    renderProducts(); return;
-  }
-  if(b.dataset.add){
-    const p = state.products.find(x => x.id === b.dataset.add);
-    if(!p || p.s <= (cart[p.id] || 0)){ alert('Stok ' + p.n + ' tidak mencukupi!'); return; }
-    cart[p.id] = (cart[p.id] || 0) + 1;
-    renderCart(); return;
-  }
-  if(b.dataset.qty){
-    const id = b.dataset.qty, d = +b.dataset.d;
-    const p = state.products.find(x => x.id === id);
-    const next = (cart[id] || 0) + d;
-    if(next > p.s){ alert('Melebihi stok tersedia (' + p.s + ')'); return; }
-    if(next <= 0) delete cart[id]; else cart[id] = next;
-    renderCart(); return;
-  }
-  if(b.id === 'clearCart'){ cart = {}; renderCart(); return; }
-  if(b.id === 'checkout' || b.id === 'stickyPayBtn'){ goCheckout(); return; }
-  if(b.dataset.method){
-    method = b.dataset.method;
-    root.querySelectorAll('[data-method]').forEach(x => x.classList.toggle('sel', x === b));
-    document.getElementById('casharea').style.display = method === 'Tunai' ? 'block' : 'none';
-    return;
-  }
-  if(b.dataset.qcash){
-    const t = cartTotal();
-    const val = b.dataset.qcash === 'exact' ? t : +b.dataset.qcash;
-    document.getElementById('cash').value = val;
-    document.getElementById('change').textContent = money(Math.max(0, val - t));
-    return;
-  }
-  if(b.id === 'finish'){
-    const t = cartTotal();
-    const cash = +(document.getElementById('cash').value || 0);
-    if(method === 'Tunai' && cash < t){ alert('Uang diterima kurang dari total tagihan.'); return; }
-
-    const items = state.products.filter(p => cart[p.id]).map(p => ({
-      id: p.id, name: p.n, qty: cart[p.id], price: p.p, hpp: p.hpp,
-      subtotal: p.p * cart[p.id], subtotalHpp: p.hpp * cart[p.id]
-    }));
-
-    items.forEach(it => {
-      const prod = state.products.find(p => p.id === it.id);
-      if(prod) prod.s = Math.max(0, prod.s - it.qty);
-    });
-
-    const now = new Date();
-    const trx = {
-      id: 'TRX-' + now.getTime(),
-      date: todayStr(),
-      time: now.toTimeString().slice(0,5),
-      method,
-      total: t,
-      totalHpp: items.reduce((a,x) => a + x.subtotalHpp, 0),
-      cashPaid: method === 'Tunai' ? cash : t,
-      change: method === 'Tunai' ? (cash - t) : 0,
-      device: state.deviceName,
-      items
+    const DEFAULT_MASTER = {
+      incomeCat: ['Gaji Utama', 'Pendapatan Lain-lain', 'Bonus', 'Penggantian Kasbon Kantor'],
+      expenseCat: ['Makan & Minum', 'Transport/Bensin', 'Tagihan & Kuota', 'Kebutuhan Rumah', 'Hiburan', 'Operasional Kantor', 'Lainnya'],
+      accounts: ['Tunai', 'Bank CIMB', 'E-Wallet', 'Kasbon / Talangan Kantor']
     };
 
-    state.transactions.push(trx);
-    state.syncQueue.push({ type: 'SALE', ...trx });
-    saveState();
+    const SESSION_KEY = 'keuanganku_session_v1';
+    const CREDS_KEY = 'keuanganku_users_v1';
 
-    document.getElementById('receiptId').textContent = trx.id + ' • ' + trx.time;
-    document.getElementById('receiptlines').innerHTML = items.map(it => `<div class="row"><span>${it.name} × ${it.qty}</span><b>${money(it.subtotal)}</b></div>`).join('');
-    document.getElementById('receipttotal').textContent = money(t);
-    document.getElementById('receiptmethod').textContent = 'Metode: ' + method + (method === 'Tunai' ? ' • Kembalian ' + money(trx.change) : '');
+    let activeUser = '';
+    let isSyncing = false;
 
-    renderAll();
-    show('done');
-    syncNow(true);
-    return;
-  }
-  if(b.id === 'newtrx'){ cart = {}; method = 'Tunai'; renderCart(); show('cashier'); return; }
-  if(b.dataset.addstock){
-    const p = state.products.find(x => x.id === b.dataset.addstock);
-    if(p){
-      p.s += 20;
-      state.syncQueue.push({ type: 'STOCK_ADD', id: 'STK-' + Date.now(), prodId: p.id, prodName: p.n, qty: 20, newStock: p.s, date: todayStr(), device: state.deviceName });
-      saveState(); renderAll(); syncNow(true);
-    }
-    return;
-  }
-  if(b.id === 'addExpense'){
-    const desc = document.getElementById('expDesc').value.trim();
-    const amount = +(document.getElementById('expAmt').value || 0);
-    const source = document.getElementById('expSource').value;
-    if(!desc || amount <= 0){ alert('Isi keterangan dan nominal pengeluaran.'); return; }
-    const exp = { id: 'EXP-' + Date.now(), date: todayStr(), desc, amount, source, device: state.deviceName };
-    state.expenses.push(exp);
-    state.syncQueue.push({ type: 'EXPENSE', ...exp });
-    saveState();
-    document.getElementById('expDesc').value = '';
-    document.getElementById('expAmt').value = '';
-    renderReports();
-    syncNow(true);
-    return;
-  }
-  if(b.id === 'saveSyncCfg'){
-    state.apiUrl = document.getElementById('apiUrlInput').value.trim();
-    state.deviceName = document.getElementById('deviceNameInput').value.trim() || 'HP Kasir';
-    saveState();
-    syncNow(false);
-    return;
-  }
-  if(b.id === 'btnSyncNow'){ syncNow(false); return; }
-});
+    document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
+    document.getElementById('monthFilter').value = new Date().toISOString().slice(0, 7);
 
-document.getElementById('search').addEventListener('input', renderProducts);
-document.getElementById('cash').addEventListener('input', () => {
-  const c = +(document.getElementById('cash').value || 0);
-  document.getElementById('change').textContent = money(Math.max(0, c - cartTotal()));
-});
-
-function updateSyncBadge(){
-  const badge = document.getElementById('syncBadge');
-  const qInfo = document.getElementById('queueInfo');
-  if(qInfo) qInfo.textContent = 'Antrean belum terkirim: ' + state.syncQueue.length + ' data';
-
-  if(!navigator.onLine){
-    badge.className = 'sync-pill sync-off';
-    badge.textContent = '● Offline (' + state.syncQueue.length + ')';
-  } else if(state.syncQueue.length > 0){
-    badge.className = 'sync-pill sync-wait';
-    badge.textContent = '● Antrean: ' + state.syncQueue.length;
-  } else {
-    badge.className = 'sync-pill sync-ok';
-    badge.textContent = '● Tersinkron';
-  }
-}
-
-async function syncNow(silent){
-  updateSyncBadge();
-  if(!state.apiUrl || !navigator.onLine){
-    if(!silent && !state.apiUrl) alert('Isi URL Google Apps Script terlebih dahulu di Pengaturan.');
-    return;
-  }
-  try {
-    const res = await fetch(state.apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        action: 'sync',
-        device: state.deviceName,
-        queue: state.syncQueue,
-        knownIds: state.transactions.map(t => t.id),
-        pwUpdatedAt: state.pwUpdatedAt
-      })
-    });
-    const data = await res.json();
-    if(data.ok){
-      state.syncQueue = [];
-      if(data.pwHash && data.pwUpdatedAt > state.pwUpdatedAt){
-        state.pwHash = data.pwHash;
-        state.pwUpdatedAt = data.pwUpdatedAt;
+    function togglePasswordVisibility() {
+      const input = document.getElementById('loginPassword');
+      const icon = document.getElementById('eyeIcon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
       }
-      if(Array.isArray(data.remoteTransactions)){
-        data.remoteTransactions.forEach(rt => {
-          if(!state.transactions.some(lt => lt.id === rt.id)){
-            state.transactions.push(rt);
+    }
+
+    async function hashPassword(plain) {
+      const enc = new TextEncoder().encode(plain);
+      const buf = await crypto.subtle.digest('SHA-256', enc);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('loginUsername').value.trim().toLowerCase();
+      const password = document.getElementById('loginPassword').value;
+      if (!username || !password) return;
+
+      const pwHash = await hashPassword(password);
+      const users = JSON.parse(localStorage.getItem(CREDS_KEY) || '{}');
+
+      if (!users[username]) {
+        users[username] = pwHash;
+        localStorage.setItem(CREDS_KEY, JSON.stringify(users));
+      } else if (users[username] !== pwHash) {
+        alert('Password tidak cocok untuk akun ' + username + ' di perangkat ini.');
+        return;
+      }
+
+      activeUser = username;
+      localStorage.setItem(SESSION_KEY, activeUser);
+      document.getElementById('loginPassword').value = '';
+      showApp();
+    }
+
+    function logout() {
+      localStorage.removeItem(SESSION_KEY);
+      activeUser = '';
+      document.getElementById('appScreen').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    function showApp() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appScreen').classList.remove('hidden');
+      document.getElementById('activeUserDisplay').innerText = 'Akun: ' + activeUser;
+      updateNetworkBadge();
+      renderLocalState();
+      refreshAll(true);
+    }
+
+    function storageKey(suffix) {
+      return `keuanganku_${encodeURIComponent(activeUser)}_${suffix}`;
+    }
+
+    function getMasterDataLocal() {
+      try {
+        const raw = localStorage.getItem('keuanganku_master_v1');
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return DEFAULT_MASTER;
+    }
+
+    function getLocalStore() {
+      const defaults = { transactions: [], pendingAdds: [], pendingDeletes: [], lastSync: '' };
+      try {
+        const raw = localStorage.getItem(storageKey('store_v1'));
+        return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
+      } catch (_) {
+        return defaults;
+      }
+    }
+
+    function saveLocalStore(store) {
+      localStorage.setItem(storageKey('store_v1'), JSON.stringify(store));
+    }
+
+    function isApiConfigured() {
+      return API_URL && !API_URL.includes('GANTI_DENGAN_DEPLOYMENT_ID_ANDA');
+    }
+
+    function updateNetworkBadge() {
+      const badge = document.getElementById('networkBadge');
+      if (navigator.onLine) {
+        badge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-900/50 text-emerald-100';
+        badge.innerHTML = '<i class="fas fa-wifi mr-1"></i>Online';
+      } else {
+        badge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-amber-600 text-white';
+        badge.innerHTML = '<i class="fas fa-plane mr-1"></i>Offline';
+      }
+    }
+
+    function computeDashboard(transactions, monthStr) {
+      const targetMonth = monthStr || new Date().toISOString().slice(0, 7);
+      let totalIncome = 0;
+      let totalExpense = 0;
+      let sideIncomeCount = 0;
+      let pendingKasbon = 0;
+
+      const sorted = [...transactions].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const monthTxs = [];
+
+      for (const tx of sorted) {
+        const formattedDate = String(tx.date || '').slice(0, 10);
+        const txMonth = formattedDate.slice(0, 7);
+        const amount = Number(tx.amount) || 0;
+        const type = tx.type;
+        const category = tx.category;
+        const account = tx.account;
+
+        if (type === 'Pengeluaran' && (category === 'Operasional Kantor' || account === 'Kasbon / Talangan Kantor')) {
+          pendingKasbon += amount;
+        }
+        if (type === 'Pemasukan' && category === 'Penggantian Kasbon Kantor') {
+          pendingKasbon -= amount;
+        }
+
+        if (txMonth === targetMonth) {
+          if (category !== 'Operasional Kantor' && account !== 'Kasbon / Talangan Kantor') {
+            if (type === 'Pemasukan' && category !== 'Penggantian Kasbon Kantor') {
+              totalIncome += amount;
+            }
+            if (type === 'Pengeluaran') {
+              totalExpense += amount;
+            }
           }
-        });
+          if (type === 'Pemasukan' && category === 'Pendapatan Lain-lain') {
+            sideIncomeCount++;
+          }
+          monthTxs.push({ ...tx, date: formattedDate, amount });
+        }
       }
-      if(Array.isArray(data.remoteStocks)){
-        data.remoteStocks.forEach(rs => {
-          const p = state.products.find(x => x.id === rs.id);
-          if(p && typeof rs.stock === 'number') p.s = rs.stock;
-        });
-      }
-      saveState();
-      renderAll();
-      if(!silent) alert('Sinkronisasi berhasil!');
+
+      return {
+        totalIncome,
+        totalExpense,
+        netBalance: totalIncome - totalExpense,
+        sideIncomeCount,
+        pendingKasbon: Math.max(0, pendingKasbon),
+        transactions: monthTxs
+      };
     }
-  } catch(err){
-    updateSyncBadge();
-    if(!silent) alert('Gagal terhubung ke server. Data tetap aman tersimpan offline.');
-  }
-}
 
-window.addEventListener('online', () => syncNow(true));
-window.addEventListener('offline', updateSyncBadge);
-setInterval(() => syncNow(true), 25000);
+    function renderLocalState() {
+      if (!activeUser) return;
+      const store = getLocalStore();
+      const month = document.getElementById('monthFilter').value;
+      const dash = computeDashboard(store.transactions, month);
 
-if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('./sw.js').catch(()=>{});
-}
-})();
-</script>
+      const qLen = (store.pendingAdds ? store.pendingAdds.length : 0) + (store.pendingDeletes ? store.pendingDeletes.length : 0);
+      const qBanner = document.getElementById('queueBanner');
+      if (qLen > 0) {
+        qBanner.classList.remove('hidden');
+        document.getElementById('queueCount').innerText = qLen;
+      } else {
+        qBanner.classList.add('hidden');
+      }
+
+      document.getElementById('lastSyncLabel').innerText = store.lastSync ? 'Sync: ' + store.lastSync : 'Mode lokal';
+      document.getElementById('pendingKasbon').innerText = 'Rp ' + dash.pendingKasbon.toLocaleString('id-ID');
+      document.getElementById('totalIncome').innerText = 'Rp ' + dash.totalIncome.toLocaleString('id-ID');
+      document.getElementById('totalExpense').innerText = 'Rp ' + dash.totalExpense.toLocaleString('id-ID');
+      document.getElementById('netBalance').innerText = 'Rp ' + dash.netBalance.toLocaleString('id-ID');
+      document.getElementById('sideIncomeCount').innerText = dash.sideIncomeCount;
+
+      const listEl = document.getElementById('txList');
+      if (dash.transactions.length === 0) {
+        listEl.innerHTML = '<p class="text-center text-xs text-slate-400 py-4">Belum ada transaksi bulan ini.</p>';
+        return;
+      }
+
+      listEl.innerHTML = dash.transactions.map(tx => `
+        <div class="pt-2 flex justify-between items-center text-xs">
+          <div class="space-y-0.5 pr-2">
+            <div class="font-semibold text-slate-800">
+              ${tx.category} <span class="font-normal text-slate-400">(${tx.account})</span>
+              ${tx._pending ? '<span class="ml-1 text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">Menunggu Sync</span>' : ''}
+            </div>
+            <div class="text-slate-400 text-[10px]">${tx.date}${tx.note ? ' • ' + tx.note : ''}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-bold ${tx.type === 'Pemasukan' ? 'text-emerald-600' : 'text-rose-600'}">
+              ${tx.type === 'Pemasukan' ? '+' : '-'} Rp ${Number(tx.amount).toLocaleString('id-ID')}
+            </span>
+            <button onclick="deleteTx('${tx.id}')" class="text-slate-300 hover:text-rose-500 pl-1" aria-label="Hapus transaksi">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function syncNow(pullRemote) {
+      if (!activeUser || !navigator.onLine || !isApiConfigured() || isSyncing) {
+        renderLocalState();
+        return;
+      }
+      isSyncing = true;
+      const icon = document.getElementById('syncIcon');
+      if (icon) icon.classList.add('fa-spin');
+
+      try {
+        const store = getLocalStore();
+
+        if ((store.pendingAdds && store.pendingAdds.length > 0) || (store.pendingDeletes && store.pendingDeletes.length > 0)) {
+          await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'syncBatch',
+              username: activeUser,
+              pendingAdds: store.pendingAdds || [],
+              pendingDeletes: store.pendingDeletes || []
+            })
+          });
+          store.pendingAdds = [];
+          store.pendingDeletes = [];
+        }
+
+        if (pullRemote) {
+          const masterRes = await fetch(`${API_URL}?action=getMasterData`);
+          if (masterRes.ok) {
+            const masterJson = await masterRes.json();
+            if (masterJson && masterJson.incomeCat && masterJson.expenseCat && masterJson.accounts) {
+              localStorage.setItem('keuanganku_master_v1', JSON.stringify(masterJson));
+            }
+          }
+
+          const month = document.getElementById('monthFilter').value;
+          const dashRes = await fetch(`${API_URL}?action=getDashboardData&month=${encodeURIComponent(month)}&username=${encodeURIComponent(activeUser)}`);
+          if (dashRes.ok) {
+            const dashJson = await dashRes.json();
+            if (dashJson && Array.isArray(dashJson.transactions)) {
+              const otherMonths = (store.transactions || []).filter(t => String(t.date || '').slice(0, 7) !== month && !t._pending);
+              const fetchedClean = dashJson.transactions.map(t => ({ ...t, _pending: false }));
+              const stillPending = (store.transactions || []).filter(t => t._pending);
+              store.transactions = [...fetchedClean, ...stillPending, ...otherMonths];
+            }
+          }
+        }
+
+        store.lastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        saveLocalStore(store);
+      } catch (err) {
+        console.warn('Sync tertunda:', err);
+      } finally {
+        isSyncing = false;
+        if (icon) icon.classList.remove('fa-spin');
+        renderLocalState();
+      }
+    }
+
+    async function refreshAll(pullRemote) {
+      updateNetworkBadge();
+      renderLocalState();
+      if (navigator.onLine && pullRemote) {
+        await syncNow(true);
+      }
+    }
+
+    function openForm(type) {
+      document.getElementById('txType').value = type;
+      document.getElementById('formTitle').innerText = 'Tambah ' + type;
+
+      const master = getMasterDataLocal();
+      const catSelect = document.getElementById('txCategory');
+      const accSelect = document.getElementById('txAccount');
+
+      const categories = type === 'Pemasukan' ? master.incomeCat : master.expenseCat;
+      catSelect.innerHTML = categories.map(c => `<option value="${c}">${c}</option>`).join('');
+      accSelect.innerHTML = master.accounts.map(a => `<option value="${a}">${a}</option>`).join('');
+
+      document.getElementById('formModal').classList.remove('hidden');
+    }
+
+    function closeForm() {
+      document.getElementById('formModal').classList.add('hidden');
+      document.getElementById('txForm').reset();
+      document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
+    }
+
+    async function submitForm(e) {
+      e.preventDefault();
+      if (!activeUser) return;
+
+      const btn = document.getElementById('btnSubmit');
+      btn.disabled = true;
+      btn.innerText = 'Menyimpan...';
+
+      const tx = {
+        id: 'TX-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        type: document.getElementById('txType').value,
+        amount: Number(document.getElementById('txAmount').value),
+        category: document.getElementById('txCategory').value,
+        account: document.getElementById('txAccount').value,
+        date: document.getElementById('txDate').value || new Date().toISOString().split('T')[0],
+        note: document.getElementById('txNote').value.trim(),
+        _pending: true
+      };
+
+      const store = getLocalStore();
+      store.transactions.unshift(tx);
+      store.pendingAdds.push(tx);
+      saveLocalStore(store);
+
+      closeForm();
+      renderLocalState();
+
+      if (navigator.onLine && isApiConfigured()) {
+        await syncNow(false);
+      }
+
+      btn.disabled = false;
+      btn.innerText = 'Simpan Data';
+    }
+
+    async function deleteTx(id) {
+      if (!confirm('Yakin ingin menghapus transaksi ini?')) return;
+      const store = getLocalStore();
+      store.transactions = store.transactions.filter(t => String(t.id) !== String(id));
+      store.pendingAdds = (store.pendingAdds || []).filter(t => String(t.id) !== String(id));
+      store.pendingDeletes = store.pendingDeletes || [];
+      if (!store.pendingDeletes.includes(id)) {
+        store.pendingDeletes.push(id);
+      }
+      saveLocalStore(store);
+      renderLocalState();
+
+      if (navigator.onLine && isApiConfigured()) {
+        await syncNow(false);
+      }
+    }
+
+    window.addEventListener('online', () => {
+      updateNetworkBadge();
+      syncNow(true);
+    });
+
+    window.addEventListener('offline', () => {
+      updateNetworkBadge();
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateNetworkBadge();
+      const savedSession = localStorage.getItem(SESSION_KEY);
+      if (savedSession) {
+        activeUser = savedSession;
+        showApp();
+      }
+    });
+  </script>
 </body>
 </html>

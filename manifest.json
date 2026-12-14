@@ -1,10 +1,17 @@
 {
-  "name": "CILOK POS",
-  "short_name": "CILOK POS",
-  "description": "Aplikasi Kasir & Keuangan Usaha Cilok Offline-First",
+  "name": "Keuanganku — Catatan & Kasbon",
+  "short_name": "Keuanganku",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#faf9f6",
-  "theme_color": "#713f22",
-  "orientation": "portrait"
+  "background_color": "#f1f5f9",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
