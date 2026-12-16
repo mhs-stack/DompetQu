@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dompetqu-cache-v9';
+const CACHE_NAME = 'dompetqu-cache-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -29,6 +29,20 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) {
     event.respondWith(
       fetch(req).catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Network-first untuk halaman HTML agar update terbaru langsung dimuat saat online
+  if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
+    event.respondWith(
+      fetch(req)
+        .then(res => {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(req, clone));
+          return res;
+        })
+        .catch(() => caches.match(req))
     );
     return;
   }
