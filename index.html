@@ -2076,7 +2076,48 @@
       document.getElementById('debtForm').reset();
     }
 
-    function renderManualDebtsSection(allDebts) {
+        function renderPinjolSection(monthPinjol) {
+      const listEl = document.getElementById('pinjolList');
+      if (!listEl) return;
+      if (!monthPinjol || !monthPinjol.length) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-3">Belum ada angsuran hutang online untuk bulan ini.</p>';
+        return;
+      }
+
+      listEl.innerHTML = monthPinjol.map(item => {
+        const amt = Number(item.amount) || 0;
+        const isPaid = Boolean(item.paid);
+        return `
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/70 space-y-2 text-xs">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <span class="font-bold text-slate-800">${item.provider}</span>
+                <span class="text-[10px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded ml-1 font-semibold">${formatAngsuranLabel(item)}</span>
+                <p class="text-[10px] text-slate-400 mt-0.5">Akun potong: ${item.account || 'Tunai'} • Bulan: ${item.month}</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openEditPinjolModal('${item.id}')" class="text-slate-400 hover:text-emerald-600 p-1" title="Edit angsuran">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button onclick="deletePinjolItem('${item.id}')" class="text-slate-300 hover:text-rose-500 p-1" title="Hapus angsuran">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex justify-between items-center pt-1 border-t border-slate-200/70">
+              <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                <input type="checkbox" ${isPaid ? 'checked' : ''} onchange="togglePinjolPaid('${item.id}', this.checked)" class="rounded">
+                <span>${isPaid ? 'Sudah Dibayar (Lunas)' : 'Tandai Lunas'}</span>
+              </label>
+              <strong class="text-sm font-black ${isPaid ? 'text-emerald-700' : 'text-slate-800'}">${formatRp(amt)}</strong>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+function renderManualDebtsSection(allDebts) {
       const listEl = document.getElementById('debtManualList');
       if (!listEl) return;
       if (!allDebts || !allDebts.length) {
