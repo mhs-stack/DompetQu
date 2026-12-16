@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dompetqu-cache-v6';
+const CACHE_NAME = 'dompetqu-cache-v7';
 const ASSETS = [
   './',
   './index.html',
