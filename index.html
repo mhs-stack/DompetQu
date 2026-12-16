@@ -277,6 +277,25 @@
         </button>
       </div>
 
+      <!-- Ringkasan Pos Tabungan Tujuan (Beli Motor, Haji, Nikah, dll.) -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 space-y-3">
+        <div class="flex justify-between items-center">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800"><i class="fas fa-piggy-bank text-emerald-600 mr-1.5"></i>Tabungan Tujuan Pribadi</h2>
+            <p class="text-[11px] text-slate-400">Dana disisihkan dari pendapatan (beli motor, haji, nikah, dll.)</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openSavingModal()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-2.5 py-1 rounded-lg">
+              + Pos
+            </button>
+            <button onclick="switchPage('tabungan')" class="text-[11px] font-semibold text-emerald-700 hover:underline">
+              Kelola &gt;
+            </button>
+          </div>
+        </div>
+        <div id="pribadiSavingsPreview" class="space-y-2"></div>
+      </div>
+
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4">
         <div class="flex justify-between items-center mb-3">
           <h2 class="text-sm font-bold text-slate-700">Riwayat Transaksi Pribadi</h2>
@@ -338,12 +357,13 @@
       <div class="bg-gradient-to-r from-emerald-700 to-teal-700 text-white p-4 rounded-2xl shadow-sm space-y-2">
         <div class="flex justify-between items-center">
           <div>
-            <p class="text-xs font-medium text-emerald-100"><i class="fas fa-piggy-bank mr-1"></i>Total Saldo Tabungan</p>
+            <p class="text-xs font-medium text-emerald-100"><i class="fas fa-piggy-bank mr-1"></i>Tabungan Saat Ini (Semua Pos)</p>
             <p id="totalSavingsBalance" class="text-2xl font-black">Rp 0</p>
+            <p class="text-[11px] text-emerald-100 mt-0.5">Disisihkan bulan ini: <strong id="monthlySavingsAllocated" class="text-white">Rp 0</strong></p>
           </div>
           <span id="savingsOverallPct" class="text-xs bg-white/20 px-2.5 py-1 rounded-full font-bold">0%</span>
         </div>
-        <p class="text-[11px] text-emerald-100">Pisahkan dana darurat, biaya kuliah/kebutuhan, atau tujuan khusus agar tidak terpakai harian.</p>
+        <p class="text-[11px] text-emerald-100">Otomatis menambah saldo menu Tabungan tanpa dihitung sebagai Pengeluaran harian.</p>
       </div>
 
       <button onclick="openSavingModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-sm flex items-center justify-center gap-1.5">
@@ -588,7 +608,7 @@
       <form id="savingForm" onsubmit="submitSavingForm(event)" class="space-y-3">
         <div>
           <label class="text-xs font-semibold text-slate-600">Nama Pos Tabungan</label>
-          <input type="text" id="savName" required placeholder="Contoh: Dana Darurat / Biaya Kuliah"
+          <input type="text" id="savName" required placeholder="Contoh: Beli Motor, Haji, Nikah, Dana Darurat"
             class="w-full border rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
         </div>
 
@@ -1177,6 +1197,7 @@
       const targetMonth = monthStr || new Date().toISOString().slice(0, 7);
       let totalIncome = 0;
       let totalExpense = 0;
+      let totalSavingsAllocated = 0;
       let sideIncomeCount = 0;
       const perAccount = {};
       const expenseByCat = {};
@@ -1208,9 +1229,13 @@
             perAccount[account] = (perAccount[account] || 0) + amount;
             if (category === 'Pendapatan Lain-lain') sideIncomeCount++;
           } else if (type === 'Pengeluaran') {
-            totalExpense += amount;
             perAccount[account] = (perAccount[account] || 0) - amount;
-            expenseByCat[category] = (expenseByCat[category] || 0) + amount;
+            if (category === 'Tabungan') {
+              totalSavingsAllocated += amount;
+            } else {
+              totalExpense += amount;
+              expenseByCat[category] = (expenseByCat[category] || 0) + amount;
+            }
           }
           pribadiTxsRaw.push({ ...tx, date: formattedDate, amount });
         }
@@ -1243,7 +1268,8 @@
       return {
         totalIncome,
         totalExpense,
-        netBalance: totalIncome - totalExpense,
+        totalSavingsAllocated,
+        netBalance: totalIncome - totalExpense - totalSavingsAllocated,
         sideIncomeCount,
         expenseByCat,
         kasbonByPos,
@@ -1496,6 +1522,7 @@
       document.getElementById('sideIncomeCount').innerText = sum.sideIncomeCount;
       document.getElementById('accountBalancesRow').innerHTML = accCardsHtml;
 
+      renderPribadiSavingsPreview(sum.savings);
       document.getElementById('pribadiTxList').innerHTML = sum.pribadiTxs.length
         ? sum.pribadiTxs.map(renderTxRowHtml).join('')
         : '<p class="text-center text-xs text-slate-400 py-4">Belum ada transaksi pribadi bulan ini.</p>';
@@ -1520,6 +1547,8 @@
 
       // 4. TABUNGAN
       document.getElementById('totalSavingsBalance').innerText = formatRp(sum.totalSavings);
+      const allocEl = document.getElementById('monthlySavingsAllocated');
+      if (allocEl) allocEl.innerText = formatRp(sum.totalSavingsAllocated);
       const overallPct = sum.totalSavingsTarget > 0
         ? Math.min(100, Math.round((sum.totalSavings / sum.totalSavingsTarget) * 100)) + '%'
         : 'Aktif';
@@ -1584,6 +1613,40 @@
               <button onclick="markKasbonReported('${adv.id}')" class="bg-[#0b1536] hover:bg-slate-800 text-amber-300 font-bold text-[10px] px-2.5 py-1.5 rounded-lg">
                 <i class="fas fa-check mr-1"></i>Tandai Sudah Lapor
               </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPribadiSavingsPreview(savings) {
+      const el = document.getElementById('pribadiSavingsPreview');
+      if (!el) return;
+      if (!savings || !savings.length) {
+        el.innerHTML = '<p class="text-[11px] text-slate-400">Belum ada pos tabungan tujuan (misalnya: Beli Motor, Haji, Nikah). Klik <strong>+ Pos</strong> untuk mulai menyisihkan.</p>';
+        return;
+      }
+      el.innerHTML = savings.map(g => {
+        const saved = Number(g.saved) || 0;
+        const target = Number(g.target) || 0;
+        const pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 100;
+        return `
+          <div class="border border-slate-100 bg-slate-50/70 rounded-xl p-2.5 space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <span class="font-bold text-slate-800">${g.name}</span>
+              <span class="font-black text-emerald-700">${formatRp(saved)}${target > 0 ? ` <span class="font-normal text-slate-400 text-[10px]">/ ${formatRp(target)}</span>` : ''}</span>
+            </div>
+            ${target > 0 ? `
+              <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div>
+              </div>
+            ` : ''}
+            <div class="flex justify-between items-center text-[10px] text-slate-400">
+              <span>${g.account}${target > 0 ? ` • ${pct}% tercapai` : ''}</span>
+              <div class="flex gap-2">
+                <button onclick="adjustSaving('${g.id}', 'setor')" class="text-emerald-700 font-bold hover:underline">+ Setor</button>
+                <button onclick="adjustSaving('${g.id}', 'tarik')" class="text-rose-600 font-bold hover:underline">- Tarik</button>
+              </div>
             </div>
           </div>
         `;
@@ -1697,6 +1760,23 @@
         note,
         _pending: true
       };
+
+      if (type === 'Pengeluaran' && category === 'Tabungan') {
+        store.savings = Array.isArray(store.savings) ? store.savings : [];
+        if (!store.savings.length) {
+          store.savings.unshift({
+            id: 'SV-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+            name: note || 'Tabungan Tujuan',
+            target: 0,
+            saved: amount,
+            account,
+            note: 'Otomatis dari transaksi Pribadi'
+          });
+        } else {
+          store.savings[0].saved = (Number(store.savings[0].saved) || 0) + amount;
+        }
+        store.savingsDirty = true;
+      }
 
       store.transactions.unshift(tx);
       store.pendingAdds.push(tx);
