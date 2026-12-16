@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DompetQu v7 — Pribadi, Kasbon &amp; Hutang Piutang</title>
+  <title>DompetQu v9 — Pribadi, Kasbon 7 Hari, Tabungan &amp; Hutang Piutang</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b1536">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -12,6 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="DompetQu">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-16">
@@ -22,7 +23,7 @@
       <div class="text-center space-y-1">
         <img src="icons/icon-192.png" alt="Logo DompetQu" class="w-16 h-16 mx-auto rounded-2xl shadow-md">
         <h1 class="text-xl font-black text-slate-800 pt-2">Masuk DompetQu</h1>
-        <p class="text-xs text-slate-500">Pisahkan keuangan pribadi, talangan operasional kantor, serta hutang &amp; piutang.</p>
+        <p class="text-xs text-slate-500">Keuangan pribadi, kasbon operasional 7 hari, tabungan, serta hutang &amp; piutang.</p>
       </div>
 
       <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
@@ -59,10 +60,15 @@
         <div class="flex items-center gap-2 min-w-0">
           <img src="icons/icon-192.png" alt="DompetQu" class="w-8 h-8 rounded-lg shrink-0">
           <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
               <h1 class="font-bold text-sm truncate">DompetQu</h1>
               <span id="networkBadge" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-700 text-emerald-100">
                 Online
+              </span>
+              <!-- Indikator status sinkronisasi: hijau bila sudah tersinkron, kuning/merah bila belum tersinkron -->
+              <span id="syncStatusIndicator" title="Status Sinkronisasi" class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                <i id="syncStatusIcon" class="fas fa-check-circle text-emerald-400"></i>
+                <span id="syncStatusText">Tersinkron</span>
               </span>
             </div>
             <p id="activeUserDisplay" class="text-[11px] text-amber-300 truncate"></p>
@@ -71,7 +77,7 @@
 
         <div class="flex items-center gap-1 shrink-0">
           <input type="month" id="monthFilter" onchange="refreshAll(false)" class="bg-slate-800 text-white text-[11px] rounded-lg px-2 py-1.5 outline-none">
-          <button onclick="openAccountModal()" title="Pengaturan Akun" class="bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs rounded-lg px-2 py-1.5" aria-label="Pengaturan Akun">
+          <button onclick="openAccountModal()" title="Pengaturan Akun &amp; Notif WA" class="bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs rounded-lg px-2 py-1.5" aria-label="Pengaturan Akun">
             <i class="fas fa-user-cog"></i>
           </button>
           <button onclick="syncNow(true)" title="Sinkronkan Sekarang" class="bg-slate-800 hover:bg-slate-700 text-white text-xs rounded-lg px-2 py-1.5" aria-label="Sinkronkan">
@@ -83,38 +89,62 @@
         </div>
       </div>
 
-      <!-- Navigasi 4 Menu Utama -->
-      <nav class="max-w-md mx-auto grid grid-cols-4 gap-1.5 mt-3 pt-2.5 border-t border-slate-800 text-[11px] font-semibold">
-        <button id="tabDashboard" onclick="switchPage('dashboard')" class="py-1.5 px-1.5 rounded-lg bg-emerald-600 text-white flex flex-col items-center justify-center gap-0.5 transition">
+      <!-- Navigasi 5 Menu Utama -->
+      <nav class="max-w-md mx-auto grid grid-cols-5 gap-1 mt-3 pt-2.5 border-t border-slate-800 text-[10px] font-semibold">
+        <button id="tabDashboard" onclick="switchPage('dashboard')" class="py-1.5 px-1 rounded-lg bg-emerald-600 text-white flex flex-col items-center justify-center gap-0.5 transition">
           <i class="fas fa-chart-pie text-xs"></i>
           <span>Dashbor</span>
         </button>
-        <button id="tabPribadi" onclick="switchPage('pribadi')" class="py-1.5 px-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:text-white flex flex-col items-center justify-center gap-0.5 transition">
+        <button id="tabPribadi" onclick="switchPage('pribadi')" class="py-1.5 px-1 rounded-lg bg-slate-800/80 text-slate-300 hover:text-white flex flex-col items-center justify-center gap-0.5 transition">
           <i class="fas fa-wallet text-xs"></i>
           <span>Pribadi</span>
         </button>
-        <button id="tabKasbon" onclick="switchPage('kasbon')" class="py-1.5 px-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:text-amber-300 flex flex-col items-center justify-center gap-0.5 transition">
+        <button id="tabKasbon" onclick="switchPage('kasbon')" class="py-1.5 px-1 rounded-lg bg-slate-800/80 text-slate-300 hover:text-amber-300 flex flex-col items-center justify-center gap-0.5 transition relative">
           <i class="fas fa-building text-xs"></i>
           <span>Kasbon</span>
+          <span id="kasbonDueBadge" class="hidden absolute -top-1 -right-0.5 bg-rose-500 text-white text-[9px] font-black px-1 rounded-full">!</span>
         </button>
-        <button id="tabHutang" onclick="switchPage('hutang')" class="py-1.5 px-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:text-amber-300 flex flex-col items-center justify-center gap-0.5 transition relative">
+        <button id="tabTabungan" onclick="switchPage('tabungan')" class="py-1.5 px-1 rounded-lg bg-slate-800/80 text-slate-300 hover:text-emerald-300 flex flex-col items-center justify-center gap-0.5 transition">
+          <i class="fas fa-piggy-bank text-xs"></i>
+          <span>Tabungan</span>
+        </button>
+        <button id="tabHutang" onclick="switchPage('hutang')" class="py-1.5 px-1 rounded-lg bg-slate-800/80 text-slate-300 hover:text-amber-300 flex flex-col items-center justify-center gap-0.5 transition relative">
           <i class="fas fa-hand-holding-usd text-xs"></i>
-          <span>Hutang/Piutang</span>
-          <span id="hutangBadgeCount" class="hidden absolute -top-1 -right-1 bg-amber-500 text-slate-950 text-[9px] font-black px-1.5 rounded-full">0</span>
+          <span>Hutang</span>
+          <span id="hutangBadgeCount" class="hidden absolute -top-1 -right-0.5 bg-amber-500 text-slate-950 text-[9px] font-black px-1 rounded-full">0</span>
         </button>
       </nav>
     </header>
 
-    <!-- Banner Antrean Sinkronisasi Global -->
-    <div class="max-w-md mx-auto px-4 pt-3">
-      <div id="queueBanner" class="hidden bg-sky-50 border border-sky-200 text-sky-900 rounded-xl p-2.5 text-xs flex justify-between items-center">
-        <span><i class="fas fa-cloud-upload-alt mr-1.5 text-sky-600"></i><strong id="queueCount">0</strong> perubahan menunggu sinkronisasi</span>
-        <button onclick="syncNow(true)" class="bg-sky-600 text-white font-semibold px-2.5 py-1 rounded-lg text-[11px]">Sinkron</button>
+    <!-- Banner Pengingat H-1 / Hari H Laporan Kasbon 7 Hari -->
+    <div class="max-w-md mx-auto px-4 pt-3 space-y-2">
+      <div id="kasbonReminderBanner" class="hidden bg-amber-50 border border-amber-300 text-amber-950 rounded-xl p-3 text-xs space-y-2 shadow-sm">
+        <div class="flex items-start justify-between gap-2">
+          <div class="space-y-0.5">
+            <p id="kasbonReminderTitle" class="font-bold text-amber-900"><i class="fas fa-bell mr-1 text-amber-600"></i>Pengingat Laporan Kasbon</p>
+            <p id="kasbonReminderBody" class="text-[11px] text-amber-800"></p>
+          </div>
+          <button onclick="switchPage('kasbon')" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-2.5 py-1.5 rounded-lg text-[10px] shrink-0">
+            Lapor
+          </button>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-amber-200/80 text-[10px]">
+          <span class="text-amber-800">WA: <strong id="waTargetDisplay">081335727845</strong></span>
+          <a id="waReminderLink" href="#" target="_blank" rel="noopener" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1 rounded-lg inline-flex items-center gap-1">
+            <i class="fab fa-whatsapp"></i> Kirim WA
+          </a>
+        </div>
+      </div>
+
+      <!-- Banner Antrean Sinkronisasi (Hanya tampil saat ada perubahan belum tersinkron) -->
+      <div id="queueBanner" class="hidden bg-amber-50 border border-amber-200 text-amber-950 rounded-xl p-2.5 text-xs flex justify-between items-center">
+        <span><i class="fas fa-exclamation-circle mr-1.5 text-amber-600"></i><strong id="queueCount">0</strong> item belum tersinkron</span>
+        <button onclick="syncNow(true)" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-2.5 py-1 rounded-lg text-[11px]">Sinkronkan</button>
       </div>
     </div>
 
     <!-- =================================================================== -->
-    <!-- HALAMAN 1: DASHBOR (Ringkasan Gabungan dari Semua Menu)             -->
+    <!-- HALAMAN 1: DASHBOR (Ringkasan & Diagram Pengeluaran Dominan)      -->
     <!-- =================================================================== -->
     <main id="dashboardPage" class="max-w-md mx-auto p-4 space-y-3.5">
       <div class="flex justify-between items-center">
@@ -143,47 +173,50 @@
         <div id="dashAccountRow" class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100 text-center"></div>
       </div>
 
-      <!-- Kartu 2: Ringkasan Kasbon / Operasional Kantor -->
+      <!-- Diagram Bulat Persentase Pengeluaran Paling Dominan -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 space-y-2.5">
+        <div class="flex justify-between items-center">
+          <h3 class="text-xs font-bold text-slate-700"><i class="fas fa-chart-pie text-rose-500 mr-1.5"></i>Persentase Pengeluaran Dominan</h3>
+          <span id="dominantBadge" class="text-[10px] bg-rose-50 text-rose-700 font-bold px-2 py-0.5 rounded-full">-</span>
+        </div>
+        <div class="relative h-52 flex items-center justify-center">
+          <canvas id="expensePieChart"></canvas>
+          <p id="expenseChartEmpty" class="hidden text-xs text-slate-400 text-center">Belum ada pengeluaran tercatat di bulan ini.</p>
+        </div>
+        <div id="expenseBreakdownList" class="space-y-1 text-[11px]"></div>
+      </div>
+
+      <!-- Kartu 2: Ringkasan Kasbon Operasional (Sistem Pengajuan/Terima Dana + Lapor 7 Hari) -->
       <div onclick="switchPage('kasbon')" class="cursor-pointer bg-gradient-to-r from-amber-500 to-amber-600 text-white p-4 rounded-2xl shadow-sm space-y-2">
         <div class="flex justify-between items-center">
           <span class="text-xs font-bold flex items-center gap-1.5">
-            <i class="fas fa-building"></i> Kasbon Operasional Kantor
+            <i class="fas fa-building"></i> Kasbon Operasional (7 Hari)
           </span>
           <span class="text-[11px] bg-amber-700/70 px-2 py-0.5 rounded-full font-semibold">Detail <i class="fas fa-chevron-right text-[9px]"></i></span>
         </div>
         <div class="flex justify-between items-end">
           <div>
-            <p class="text-[11px] text-amber-100">Total Talangan Belum Cair</p>
-            <p id="dashKasbonPending" class="text-xl font-black">Rp 0</p>
+            <p class="text-[11px] text-amber-100">Sisa Dana Kasbon Aktif</p>
+            <p id="dashKasbonRemaining" class="text-xl font-black">Rp 0</p>
           </div>
           <div class="text-right text-[11px] text-amber-100">
-            <p>Keluar bln ini: <strong id="dashKasbonOutMonth" class="text-white">Rp 0</strong></p>
-            <p>Cair bln ini: <strong id="dashKasbonInMonth" class="text-white">Rp 0</strong></p>
+            <p>Dana diterima: <strong id="dashKasbonReceived" class="text-white">Rp 0</strong></p>
+            <p>Terpakai: <strong id="dashKasbonSpent" class="text-white">Rp 0</strong></p>
           </div>
         </div>
       </div>
 
-      <!-- Kartu 3: Ringkasan Hutang & Piutang (Manual + Hutang Online) -->
-      <div onclick="switchPage('hutang')" class="cursor-pointer bg-[#0b1536] text-white p-4 rounded-2xl shadow-sm space-y-2.5">
-        <div class="flex justify-between items-center">
-          <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-            <i class="fas fa-hand-holding-usd"></i> Hutang &amp; Piutang Aktif
-          </span>
-          <span class="text-[11px] text-slate-300 font-semibold">Kelola <i class="fas fa-chevron-right text-[9px]"></i></span>
+      <!-- Kartu 3: Ringkasan Tabungan & Hutang Piutang -->
+      <div class="grid grid-cols-2 gap-3">
+        <div onclick="switchPage('tabungan')" class="cursor-pointer bg-emerald-700 text-white p-3.5 rounded-2xl shadow-sm space-y-1">
+          <p class="text-[10px] text-emerald-200 font-semibold"><i class="fas fa-piggy-bank mr-1"></i>Total Tabungan</p>
+          <p id="dashSavingsTotal" class="text-base font-black">Rp 0</p>
+          <p id="dashSavingsProgressText" class="text-[10px] text-emerald-100">0 pos aktif</p>
         </div>
-        <div class="grid grid-cols-3 gap-2 pt-0.5 text-center">
-          <div class="bg-slate-800/80 rounded-xl p-2">
-            <p class="text-[10px] text-amber-300">Hutang Online</p>
-            <p id="dashPinjolRemain" class="text-xs font-black mt-0.5">Rp 0</p>
-          </div>
-          <div class="bg-slate-800/80 rounded-xl p-2">
-            <p class="text-[10px] text-rose-300">Hutang Manual</p>
-            <p id="dashDebtManualRemain" class="text-xs font-black mt-0.5">Rp 0</p>
-          </div>
-          <div class="bg-slate-800/80 rounded-xl p-2">
-            <p class="text-[10px] text-emerald-300">Piutang Orang</p>
-            <p id="dashPiutangRemain" class="text-xs font-black mt-0.5">Rp 0</p>
-          </div>
+        <div onclick="switchPage('hutang')" class="cursor-pointer bg-[#0b1536] text-white p-3.5 rounded-2xl shadow-sm space-y-1">
+          <p class="text-[10px] text-amber-300 font-semibold"><i class="fas fa-hand-holding-usd mr-1"></i>Hutang Aktif</p>
+          <p id="dashHutangTotalAll" class="text-base font-black">Rp 0</p>
+          <p id="dashPiutangSubText" class="text-[10px] text-slate-300">Piutang: Rp 0</p>
         </div>
       </div>
 
@@ -197,18 +230,18 @@
           <button onclick="openPribadiForm('Pengeluaran')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 py-2 px-3 rounded-xl flex items-center justify-center gap-1.5">
             <i class="fas fa-minus-circle"></i> Keluar Pribadi
           </button>
-          <button onclick="openKasbonForm('Pengeluaran')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 py-2 px-3 rounded-xl flex items-center justify-center gap-1.5">
-            <i class="fas fa-receipt"></i> Talangan Kantor
+          <button onclick="openKasbonAdvanceModal()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 py-2 px-3 rounded-xl flex items-center justify-center gap-1.5">
+            <i class="fas fa-hand-holding-water"></i> Terima Dana Kasbon
           </button>
-          <button onclick="openDebtModal('Hutang')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 py-2 px-3 rounded-xl flex items-center justify-center gap-1.5">
-            <i class="fas fa-file-invoice-dollar"></i> Catat Hutang/Piutang
+          <button onclick="openSavingModal()" class="bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 py-2 px-3 rounded-xl flex items-center justify-center gap-1.5">
+            <i class="fas fa-piggy-bank"></i> Tambah Tabungan
           </button>
         </div>
       </div>
     </main>
 
     <!-- =================================================================== -->
-    <!-- HALAMAN 2: PRIBADI (Khusus Pencatatan Keuangan Pribadi)              -->
+    <!-- HALAMAN 2: PRIBADI (Transaksi Double Otomatis Dikelompokkan)        -->
     <!-- =================================================================== -->
     <main id="pribadiPage" class="hidden max-w-md mx-auto p-4 space-y-4">
       <div class="grid grid-cols-2 gap-3">
@@ -245,52 +278,85 @@
       </div>
 
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4">
-        <h2 class="text-sm font-bold text-slate-700 mb-3">Riwayat Transaksi Pribadi</h2>
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="text-sm font-bold text-slate-700">Riwayat Transaksi Pribadi</h2>
+          <span class="text-[10px] text-slate-400">Item kembar otomatis digabung</span>
+        </div>
         <div id="pribadiTxList" class="space-y-3 divide-y divide-slate-100"></div>
       </div>
     </main>
 
     <!-- =================================================================== -->
-    <!-- HALAMAN 3: KASBON (Khusus Pengeluaran Operasional Kantor & Reimburse) -->
+    <!-- HALAMAN 3: KASBON (Dana Diterima Dulu + Berlaku 7 Hari + Lapor)    -->
     <!-- =================================================================== -->
     <main id="kasbonPage" class="hidden max-w-md mx-auto p-4 space-y-4">
       <div class="bg-amber-500 text-white p-4 rounded-2xl shadow-sm space-y-2">
         <div class="flex justify-between items-center">
           <div>
-            <p class="text-xs font-medium text-amber-100"><i class="fas fa-building mr-1"></i>Saldo Kasbon Kantor Belum Diganti</p>
+            <p class="text-xs font-medium text-amber-100"><i class="fas fa-building mr-1"></i>Sisa Dana Operasional Aktif</p>
             <p id="pendingKasbon" class="text-2xl font-black">Rp 0</p>
           </div>
-          <span class="text-[10px] bg-amber-600 text-amber-100 px-2.5 py-1 rounded-full font-semibold">Akumulasi Talangan</span>
+          <span class="text-[10px] bg-amber-700/70 text-amber-100 px-2.5 py-1 rounded-full font-semibold">Siklus 7 Hari</span>
         </div>
-        <p class="text-[11px] text-amber-100">Terpisah dari pengeluaran pribadi agar laporan mingguan kantor &amp; uang pribadi tidak tercampur.</p>
+        <p class="text-[11px] text-amber-100">Alur: Terima dana operasional terlebih dahulu → pakai untuk operasional → wajib lapor maksimal 7 hari setelah pengajuan/penerimaan.</p>
       </div>
 
       <div class="grid grid-cols-2 gap-2">
+        <button onclick="openKasbonAdvanceModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-xs shadow-sm flex items-center justify-center gap-1.5">
+          <i class="fas fa-hand-holding-usd"></i> Terima Dana Kasbon
+        </button>
         <button onclick="openKasbonForm('Pengeluaran')" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 rounded-xl text-xs shadow-sm flex items-center justify-center gap-1.5">
-          <i class="fas fa-plus-circle"></i> Catat Operasional
+          <i class="fas fa-receipt"></i> Catat Pemakaian
         </button>
-        <button onclick="openKasbonForm('Pemasukan')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-xs shadow-sm flex items-center justify-center gap-1.5">
-          <i class="fas fa-check-circle"></i> Terima Penggantian
-        </button>
+      </div>
+
+      <!-- Daftar Periode Kasbon 7 Hari & Status Lapor H-1 / Hari H -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 class="text-xs font-bold text-slate-800">Jadwal Laporan Kasbon (7 Hari)</h3>
+          <button onclick="openAccountModal()" class="text-[10px] font-semibold text-emerald-700 underline">Atur No. WA</button>
+        </div>
+        <div id="kasbonPeriodsList" class="space-y-2.5 text-xs"></div>
       </div>
 
       <!-- Ringkasan Per Pos Operasional Bulan Ini -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 space-y-2.5">
-        <h3 class="text-xs font-bold text-slate-700">Rekap Operasional Kantor (Bulan Ini)</h3>
+        <h3 class="text-xs font-bold text-slate-700">Rekap Pemakaian Operasional (Bulan Ini)</h3>
         <div id="kasbonCategorySummary" class="space-y-1.5 text-xs"></div>
       </div>
 
       <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4">
-        <h2 class="text-sm font-bold text-slate-700 mb-3">Riwayat Kasbon &amp; Penggantian</h2>
+        <h2 class="text-sm font-bold text-slate-700 mb-3">Riwayat Dana &amp; Pemakaian Kasbon</h2>
         <div id="kasbonTxList" class="space-y-3 divide-y divide-slate-100"></div>
       </div>
     </main>
 
     <!-- =================================================================== -->
-    <!-- HALAMAN 4: HUTANG & PIUTANG (Hutang Online + Hutang/Piutang Manual) -->
+    <!-- HALAMAN 4: TABUNGAN (Pos Tabungan, Target, Setor & Tarik)         -->
+    <!-- =================================================================== -->
+    <main id="tabunganPage" class="hidden max-w-md mx-auto p-4 space-y-4">
+      <div class="bg-gradient-to-r from-emerald-700 to-teal-700 text-white p-4 rounded-2xl shadow-sm space-y-2">
+        <div class="flex justify-between items-center">
+          <div>
+            <p class="text-xs font-medium text-emerald-100"><i class="fas fa-piggy-bank mr-1"></i>Total Saldo Tabungan</p>
+            <p id="totalSavingsBalance" class="text-2xl font-black">Rp 0</p>
+          </div>
+          <span id="savingsOverallPct" class="text-xs bg-white/20 px-2.5 py-1 rounded-full font-bold">0%</span>
+        </div>
+        <p class="text-[11px] text-emerald-100">Pisahkan dana darurat, biaya kuliah/kebutuhan, atau tujuan khusus agar tidak terpakai harian.</p>
+      </div>
+
+      <button onclick="openSavingModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-sm flex items-center justify-center gap-1.5">
+        <i class="fas fa-plus-circle"></i> Buat Pos Tabungan Baru
+      </button>
+
+      <div id="savingsGoalsList" class="space-y-3"></div>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- HALAMAN 5: HUTANG & PIUTANG (Hutang Online + Hutang/Piutang Manual) -->
     <!-- =================================================================== -->
     <main id="hutangPage" class="hidden max-w-md mx-auto p-4 space-y-4">
-      <!-- Sub-tab switcher -->
       <div class="bg-white p-1.5 rounded-xl shadow-sm border border-slate-200 grid grid-cols-2 gap-1.5 text-xs font-bold">
         <button id="subTabOnline" onclick="switchHutangSubTab('online')" class="py-2 px-3 rounded-lg bg-[#0b1536] text-amber-300 transition">
           <i class="fas fa-mobile-alt mr-1"></i>Hutang Online (<span id="subCountOnline">0</span>)
@@ -300,7 +366,7 @@
         </button>
       </div>
 
-      <!-- SUB-VIEW A: HUTANG ONLINE (Ceklis Angsuran / Pinjol / Paylater) -->
+      <!-- SUB-VIEW A: HUTANG ONLINE -->
       <div id="hutangOnlineSection" class="space-y-4">
         <div class="bg-[#0b1536] text-white rounded-xl p-4 shadow-sm flex justify-between items-center gap-2">
           <div>
@@ -329,7 +395,7 @@
         </section>
       </div>
 
-      <!-- SUB-VIEW B: HUTANG & PIUTANG MANUAL (Teman, Keluarga, Toko, dll.) -->
+      <!-- SUB-VIEW B: HUTANG & PIUTANG MANUAL -->
       <div id="hutangManualSection" class="hidden space-y-4">
         <div class="grid grid-cols-2 gap-3">
           <div class="bg-rose-50 border border-rose-200 p-3.5 rounded-xl">
@@ -410,37 +476,90 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 2: FORM KASBON / OPERASIONAL KANTOR                             -->
+  <!-- MODAL 2A: TERIMA DANA KASBON OPERASIONAL (BERLAKU 7 HARI)             -->
   <!-- ===================================================================== -->
-  <div id="kasbonModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
+  <div id="kasbonAdvanceModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-lg space-y-4">
       <div class="flex justify-between items-center border-b pb-2">
-        <h3 id="kasbonModalTitle" class="font-bold text-slate-800">Catat Operasional Kantor</h3>
-        <button onclick="closeKasbonModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-lg"></i></button>
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Terima Dana Kasbon Operasional</h3>
+          <p class="text-[11px] text-slate-400">Dana diterima lebih dulu; wajib lapor setelah 7 hari</p>
+        </div>
+        <button onclick="closeKasbonAdvanceModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-lg"></i></button>
       </div>
 
-      <form id="kasbonForm" onsubmit="submitKasbonForm(event)" class="space-y-3">
-        <input type="hidden" id="kbType">
-
+      <form id="kasbonAdvanceForm" onsubmit="submitKasbonAdvance(event)" class="space-y-3">
         <div>
-          <label class="text-xs font-semibold text-slate-600">Nominal (Rp)</label>
-          <input type="number" id="kbAmount" min="1" step="any" required placeholder="0"
-            class="w-full border rounded-lg p-2.5 text-lg font-semibold outline-none focus:ring-2 focus:ring-amber-500">
-        </div>
-
-        <div id="kbSubCategoryWrap">
-          <label class="text-xs font-semibold text-slate-600">Pos Pengeluaran Operasional</label>
-          <select id="kbSubCategory" class="w-full border rounded-lg p-2 text-sm bg-white outline-none"></select>
-        </div>
-
-        <div>
-          <label id="kbAccountLabel" class="text-xs font-semibold text-slate-600">Sumber Dana Talangan</label>
-          <select id="kbAccount" required class="w-full border rounded-lg p-2 text-sm bg-white outline-none"></select>
+          <label class="text-xs font-semibold text-slate-600">Nama / Judul Kasbon</label>
+          <input type="text" id="advTitle" required placeholder="Contoh: Kasbon Operasional Mingguan #1"
+            class="w-full border rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-amber-500">
         </div>
 
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="text-xs font-semibold text-slate-600">Tanggal</label>
+            <label class="text-xs font-semibold text-slate-600">Nominal Dana Diterima (Rp)</label>
+            <input type="number" id="advAmount" min="1" step="any" required placeholder="0"
+              class="w-full border rounded-lg p-2 text-sm font-semibold outline-none">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Diterima ke Akun</label>
+            <select id="advAccount" required class="w-full border rounded-lg p-2 text-sm bg-white outline-none"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Tanggal Terima Dana</label>
+            <input type="date" id="advStartDate" required onchange="updateAdvDuePreview()" class="w-full border rounded-lg p-2 text-sm outline-none">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Jatuh Tempo Lapor (+7 Hari)</label>
+            <input type="date" id="advDueDate" readonly class="w-full border rounded-lg p-2 text-sm bg-slate-100 text-slate-600 outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Catatan Pengajuan / Operasional</label>
+          <input type="text" id="advNote" placeholder="Contoh: Untuk WiFi, kuota, token, bensin, ads" class="w-full border rounded-lg p-2 text-sm outline-none">
+        </div>
+
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">
+          Simpan Dana Kasbon (7 Hari)
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2B: CATAT PEMAKAIAN OPERASIONAL KANTOR                        -->
+  <!-- ===================================================================== -->
+  <div id="kasbonModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-lg space-y-4">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 id="kasbonModalTitle" class="font-bold text-slate-800">Catat Pemakaian Operasional</h3>
+        <button onclick="closeKasbonModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-lg"></i></button>
+      </div>
+
+      <form id="kasbonForm" onsubmit="submitKasbonForm(event)" class="space-y-3">
+        <div id="kbAdvanceSelectWrap">
+          <label class="text-xs font-semibold text-slate-600">Pilih Periode Kasbon Aktif</label>
+          <select id="kbAdvanceId" class="w-full border rounded-lg p-2 text-sm bg-white outline-none"></select>
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Nominal Pemakaian (Rp)</label>
+          <input type="number" id="kbAmount" min="1" step="any" required placeholder="0"
+            class="w-full border rounded-lg p-2.5 text-lg font-semibold outline-none focus:ring-2 focus:ring-amber-500">
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Pos Pengeluaran Operasional</label>
+          <select id="kbSubCategory" class="w-full border rounded-lg p-2 text-sm bg-white outline-none"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Tanggal Pakai</label>
             <input type="date" id="kbDate" required class="w-full border rounded-lg p-2 text-sm outline-none">
           </div>
           <div>
@@ -449,8 +568,55 @@
           </div>
         </div>
 
-        <button type="submit" id="btnSubmitKasbon" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 rounded-xl text-sm">
-          Simpan Kasbon Kantor
+        <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 rounded-xl text-sm">
+          Simpan Pemakaian Operasional
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL TABUNGAN (BUAT POS / SETOR / TARIK)                             -->
+  <!-- ===================================================================== -->
+  <div id="savingModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-lg space-y-4">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-slate-800 text-sm">Buat Pos Tabungan Baru</h3>
+        <button onclick="closeSavingModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-lg"></i></button>
+      </div>
+
+      <form id="savingForm" onsubmit="submitSavingForm(event)" class="space-y-3">
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Nama Pos Tabungan</label>
+          <input type="text" id="savName" required placeholder="Contoh: Dana Darurat / Biaya Kuliah"
+            class="w-full border rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Target Tabungan (Rp)</label>
+            <input type="number" id="savTarget" min="0" step="any" placeholder="0"
+              class="w-full border rounded-lg p-2 text-sm outline-none">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Saldo Awal (Rp)</label>
+            <input type="number" id="savInitial" min="0" step="any" value="0"
+              class="w-full border rounded-lg p-2 text-sm outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Akun Sumber / Tujuan</label>
+          <select id="savAccount" required class="w-full border rounded-lg p-2 text-sm bg-white outline-none"></select>
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Catatan</label>
+          <input type="text" id="savNote" placeholder="Opsional" class="w-full border rounded-lg p-2 text-sm outline-none">
+        </div>
+
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">
+          Simpan Pos Tabungan
         </button>
       </form>
     </div>
@@ -653,17 +819,22 @@
     </div>
   </div>
 
-  <!-- Modal Pengaturan Akun -->
+  <!-- Modal Pengaturan Akun & Notifikasi WA -->
   <div id="accountModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-lg space-y-4">
       <div class="flex justify-between items-center border-b pb-2">
-        <h3 class="font-bold text-slate-800"><i class="fas fa-user-cog text-amber-500 mr-1.5"></i>Pengaturan Akun</h3>
+        <h3 class="font-bold text-slate-800"><i class="fas fa-user-cog text-amber-500 mr-1.5"></i>Pengaturan Akun &amp; Notif</h3>
         <button onclick="closeAccountModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-lg"></i></button>
       </div>
       <form id="accountForm" onsubmit="submitAccountUpdate(event)" class="space-y-3">
         <div>
           <label class="text-xs font-semibold text-slate-600">Username / Email Baru</label>
           <input type="text" id="newUsername" required class="w-full border rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Nomor WhatsApp Pengingat Kasbon (H-1 &amp; Hari H)</label>
+          <input type="text" id="waReminderPhone" required placeholder="081335727845"
+            class="w-full border rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
         </div>
         <div>
           <label class="text-xs font-semibold text-slate-600">Password Saat Ini (Wajib untuk konfirmasi)</label>
@@ -686,7 +857,7 @@
           </div>
         </div>
         <button type="submit" id="btnSaveAccount" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">
-          Simpan Perubahan Akun
+          Simpan Perubahan Akun &amp; WA
         </button>
       </form>
     </div>
@@ -694,22 +865,26 @@
 
   <script>
     // GANTI URL DI BAWAH INI DENGAN URL WEB APP (/exec) GOOGLE APPS SCRIPT ANDA
-    const API_URL = 'https://script.google.com/macros/s/GANTI_DENGAN_DEPLOYMENT_ID_ANDA/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbx88KwaVMgVueNzCrGu-7J57uYcdE_a5_oSFf9wdSltlwvy7mCX_mN2hAOI1qv9lA1Kbg/exec';
+    const DEFAULT_WA_PHONE = '081335727845';
 
     const DEFAULT_MASTER = {
       incomeCat: ['Gaji Utama', 'Pendapatan Lain-lain', 'Bonus', 'Penggantian Kasbon Kantor'],
-      expenseCat: ['Makan & Minum', 'Transport/Bensin', 'Tagihan & Kuota', 'Cicilan / Pinjol', 'Kebutuhan Rumah', 'Hiburan', 'Bayar Hutang', 'Lainnya'],
+      expenseCat: ['Makan & Minum', 'Transport/Bensin', 'Tagihan & Kuota', 'Cicilan / Pinjol', 'Kebutuhan Rumah', 'Hiburan', 'Bayar Hutang', 'Tabungan', 'Lainnya'],
       kasbonCat: ['WiFi & Internet', 'Pulsa & Paket Data', 'Token Listrik', 'Bensin / Transport', 'Top Up Meta Ads', 'Ongkir / Grab Customer', 'ATK & Perlengkapan', 'Operasional Kantor Lainnya'],
       accounts: ['Tunai', 'Bank CIMB', 'E-Wallet', 'Kasbon / Talangan Kantor']
     };
 
     const SESSION_KEY = 'keuanganku_session_v1';
     const CREDS_KEY = 'keuanganku_users_v1';
+    const WA_KEY = 'keuanganku_wa_phone_v1';
 
     let activeUser = '';
     let activePage = 'dashboard';
     let activeHutangSubTab = 'online';
     let isSyncing = false;
+    let expenseChartInstance = null;
+    const shownBrowserAlerts = {};
 
     const todayStr = new Date().toISOString().split('T')[0];
     document.getElementById('txDate').value = todayStr;
@@ -719,6 +894,33 @@
 
     function formatRp(num) {
       return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function addDaysToDateStr(dateStr, days) {
+      const parts = String(dateStr || todayStr).split('-');
+      const d = new Date(Date.UTC(Number(parts[0]), (Number(parts[1]) || 1) - 1, Number(parts[2]) || 1));
+      d.setUTCDate(d.getUTCDate() + Number(days || 0));
+      return d.toISOString().slice(0, 10);
+    }
+
+    function diffDaysFromToday(targetDateStr) {
+      if (!targetDateStr) return null;
+      const nowParts = new Date().toISOString().slice(0, 10).split('-');
+      const tParts = String(targetDateStr).slice(0, 10).split('-');
+      const nowUtc = Date.UTC(Number(nowParts[0]), Number(nowParts[1]) - 1, Number(nowParts[2]));
+      const targetUtc = Date.UTC(Number(tParts[0]), Number(tParts[1]) - 1, Number(tParts[2]));
+      return Math.round((targetUtc - nowUtc) / 86400000);
+    }
+
+    function getWaPhone() {
+      const saved = localStorage.getItem(WA_KEY);
+      return (saved || DEFAULT_WA_PHONE).trim();
+    }
+
+    function normalizeWaIntl(phone) {
+      const digits = String(phone || DEFAULT_WA_PHONE).replace(/\D/g, '');
+      if (digits.startsWith('0')) return '62' + digits.slice(1);
+      return digits || '6281335727845';
     }
 
     function addMonthsToYm(ymStr, offsetMonths) {
@@ -735,22 +937,24 @@
         dashboard: document.getElementById('dashboardPage'),
         pribadi: document.getElementById('pribadiPage'),
         kasbon: document.getElementById('kasbonPage'),
+        tabungan: document.getElementById('tabunganPage'),
         hutang: document.getElementById('hutangPage')
       };
       const tabs = {
         dashboard: document.getElementById('tabDashboard'),
         pribadi: document.getElementById('tabPribadi'),
         kasbon: document.getElementById('tabKasbon'),
+        tabungan: document.getElementById('tabTabungan'),
         hutang: document.getElementById('tabHutang')
       };
 
       Object.keys(pages).forEach(k => {
         if (k === pageName) {
           pages[k].classList.remove('hidden');
-          tabs[k].className = 'py-1.5 px-1.5 rounded-lg bg-emerald-600 text-white font-bold flex flex-col items-center justify-center gap-0.5 transition relative';
+          tabs[k].className = 'py-1.5 px-1 rounded-lg bg-emerald-600 text-white font-bold flex flex-col items-center justify-center gap-0.5 transition relative';
         } else {
           pages[k].classList.add('hidden');
-          tabs[k].className = 'py-1.5 px-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:text-white flex flex-col items-center justify-center gap-0.5 transition relative';
+          tabs[k].className = 'py-1.5 px-1 rounded-lg bg-slate-800/80 text-slate-300 hover:text-white flex flex-col items-center justify-center gap-0.5 transition relative';
         }
       });
       renderLocalState();
@@ -829,6 +1033,10 @@
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('appScreen').classList.remove('hidden');
       document.getElementById('activeUserDisplay').innerText = 'Akun: ' + activeUser;
+      document.getElementById('waTargetDisplay').innerText = getWaPhone();
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
       updateNetworkBadge();
       renderLocalState();
       refreshAll(true);
@@ -868,10 +1076,14 @@
         transactions: [],
         pinjol: [],
         debts: [],
+        savings: [],
+        kasbonAdvances: [],
         pendingAdds: [],
         pendingDeletes: [],
         pinjolDirty: false,
         debtsDirty: false,
+        savingsDirty: false,
+        kasbonAdvancesDirty: false,
         lastSync: ''
       };
       try {
@@ -883,6 +1095,8 @@
           totalTenor: Number(item.totalTenor) || 1
         }));
         parsed.debts = Array.isArray(parsed.debts) ? parsed.debts : [];
+        parsed.savings = Array.isArray(parsed.savings) ? parsed.savings : [];
+        parsed.kasbonAdvances = Array.isArray(parsed.kasbonAdvances) ? parsed.kasbonAdvances : [];
         return parsed;
       } catch (_) {
         return defaults;
@@ -908,6 +1122,23 @@
       }
     }
 
+    function updateSyncStatusIndicator(hasPending) {
+      const wrap = document.getElementById('syncStatusIndicator');
+      const icon = document.getElementById('syncStatusIcon');
+      const txt = document.getElementById('syncStatusText');
+      if (!wrap || !icon || !txt) return;
+
+      if (hasPending) {
+        wrap.className = 'inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50';
+        icon.className = 'fas fa-exclamation-triangle text-amber-300';
+        txt.innerText = 'Belum Tersinkron';
+      } else {
+        wrap.className = 'inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        icon.className = 'fas fa-check-circle text-emerald-400';
+        txt.innerText = 'Tersinkron';
+      }
+    }
+
     function formatAngsuranLabel(item) {
       const no = Number(item.installmentNo) || 1;
       const tenor = Number(item.totalTenor) || 1;
@@ -918,20 +1149,42 @@
       return tx.category === 'Operasional Kantor' || tx.account === 'Kasbon / Talangan Kantor' || tx.category === 'Penggantian Kasbon Kantor';
     }
 
+    // Menggabungkan transaksi yang identik (tanggal, tipe, kategori, akun, nominal, catatan) agar tidak tampil ganda
+    function deduplicateTransactionsList(txList) {
+      const map = new Map();
+      for (const tx of txList) {
+        const key = [
+          String(tx.date || '').slice(0, 10),
+          String(tx.type || ''),
+          String(tx.category || ''),
+          String(tx.account || ''),
+          Number(tx.amount) || 0,
+          String(tx.note || '').trim().toLowerCase()
+        ].join('|');
+
+        if (!map.has(key)) {
+          map.set(key, { ...tx, _dupCount: 1 });
+        } else {
+          const existing = map.get(key);
+          existing._dupCount += 1;
+          existing._pending = existing._pending || tx._pending;
+        }
+      }
+      return Array.from(map.values());
+    }
+
     function computeAllSummaries(store, monthStr) {
       const targetMonth = monthStr || new Date().toISOString().slice(0, 7);
       let totalIncome = 0;
       let totalExpense = 0;
       let sideIncomeCount = 0;
-      let pendingKasbon = 0;
-      let kasbonOutMonth = 0;
-      let kasbonInMonth = 0;
       const perAccount = {};
+      const expenseByCat = {};
       const kasbonByPos = {};
 
       const sorted = [...(store.transactions || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)));
-      const pribadiTxs = [];
-      const kasbonTxs = [];
+      const pribadiTxsRaw = [];
+      const kasbonTxsRaw = [];
 
       for (const tx of sorted) {
         const formattedDate = String(tx.date || '').slice(0, 10);
@@ -942,19 +1195,12 @@
         const account = tx.account || 'Tunai';
 
         if (isKasbonTransaction(tx)) {
-          if (type === 'Pengeluaran') {
-            pendingKasbon += amount;
-            if (txMonth === targetMonth) {
-              kasbonOutMonth += amount;
-              const posName = (tx.note && tx.note.includes(':')) ? tx.note.split(':')[0].trim() : (tx.note || 'Operasional Kantor');
-              kasbonByPos[posName] = (kasbonByPos[posName] || 0) + amount;
-            }
-          } else if (type === 'Pemasukan') {
-            pendingKasbon -= amount;
-            if (txMonth === targetMonth) kasbonInMonth += amount;
+          if (type === 'Pengeluaran' && txMonth === targetMonth) {
+            const posName = (tx.note && tx.note.includes(':')) ? tx.note.split(':')[0].trim() : (tx.note || category || 'Operasional Kantor');
+            kasbonByPos[posName] = (kasbonByPos[posName] || 0) + amount;
           }
           if (txMonth === targetMonth) {
-            kasbonTxs.push({ ...tx, date: formattedDate, amount });
+            kasbonTxsRaw.push({ ...tx, date: formattedDate, amount });
           }
         } else if (txMonth === targetMonth) {
           if (type === 'Pemasukan') {
@@ -964,10 +1210,21 @@
           } else if (type === 'Pengeluaran') {
             totalExpense += amount;
             perAccount[account] = (perAccount[account] || 0) - amount;
+            expenseByCat[category] = (expenseByCat[category] || 0) + amount;
           }
-          pribadiTxs.push({ ...tx, date: formattedDate, amount });
+          pribadiTxsRaw.push({ ...tx, date: formattedDate, amount });
         }
       }
+
+      const pribadiTxs = deduplicateTransactionsList(pribadiTxsRaw);
+      const kasbonTxs = deduplicateTransactionsList(kasbonTxsRaw);
+
+      // Kasbon 7 Hari (Dana diterima lebih dulu -> dipakai -> wajib lapor H+7)
+      const advances = store.kasbonAdvances || [];
+      const activeAdvances = advances.filter(a => a.status !== 'Dilaporkan');
+      const totalKasbonReceived = activeAdvances.reduce((s, a) => s + (Number(a.receivedAmount) || 0), 0);
+      const totalKasbonSpent = activeAdvances.reduce((s, a) => s + (Number(a.spentAmount) || 0), 0);
+      const kasbonRemaining = Math.max(0, totalKasbonReceived - totalKasbonSpent);
 
       const monthPinjol = (store.pinjol || []).filter(p => p.month === targetMonth);
       const unpaidPinjol = monthPinjol.filter(p => !p.paid);
@@ -979,15 +1236,21 @@
       const manualHutangTotal = activeHutangManual.reduce((s, d) => s + (Number(d.amount) || 0), 0);
       const manualPiutangTotal = activePiutangManual.reduce((s, d) => s + (Number(d.amount) || 0), 0);
 
+      const savings = store.savings || [];
+      const totalSavings = savings.reduce((s, g) => s + (Number(g.saved) || 0), 0);
+      const totalSavingsTarget = savings.reduce((s, g) => s + (Number(g.target) || 0), 0);
+
       return {
         totalIncome,
         totalExpense,
         netBalance: totalIncome - totalExpense,
         sideIncomeCount,
-        pendingKasbon: Math.max(0, pendingKasbon),
-        kasbonOutMonth,
-        kasbonInMonth,
+        expenseByCat,
         kasbonByPos,
+        kasbonRemaining,
+        totalKasbonReceived,
+        totalKasbonSpent,
+        activeAdvances,
         perAccount,
         pribadiTxs,
         kasbonTxs,
@@ -997,17 +1260,161 @@
         allDebts,
         activeManualCount: activeHutangManual.length + activePiutangManual.length,
         manualHutangTotal,
-        manualPiutangTotal
+        manualPiutangTotal,
+        savings,
+        totalSavings,
+        totalSavingsTarget
       };
     }
 
+    function renderExpensePieChart(expenseByCat, totalExpense) {
+      const canvas = document.getElementById('expensePieChart');
+      const emptyEl = document.getElementById('expenseChartEmpty');
+      const breakdownEl = document.getElementById('expenseBreakdownList');
+      const domBadge = document.getElementById('dominantBadge');
+
+      const entries = Object.entries(expenseByCat).sort((a, b) => b[1] - a[1]);
+      if (!entries.length || totalExpense <= 0) {
+        if (expenseChartInstance) {
+          expenseChartInstance.destroy();
+          expenseChartInstance = null;
+        }
+        canvas.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        breakdownEl.innerHTML = '';
+        domBadge.innerText = '-';
+        return;
+      }
+
+      canvas.classList.remove('hidden');
+      emptyEl.classList.add('hidden');
+
+      const palette = ['#0b1536', '#e11d48', '#f59e0b', '#10b981', '#6366f1', '#0ea5e9', '#64748b'];
+      const topEntries = entries.slice(0, 6);
+      const otherSum = entries.slice(6).reduce((s, [, v]) => s + v, 0);
+      if (otherSum > 0) topEntries.push(['Lainnya', otherSum]);
+
+      const chartLabels = topEntries.map(([k]) => k);
+      const chartData = topEntries.map(([, v]) => v);
+      const chartColors = chartLabels.map((_, idx) => palette[idx % palette.length]);
+
+      const topCat = topEntries[0][0];
+      const topPct = ((topEntries[0][1] / totalExpense) * 100).toFixed(1);
+      domBadge.innerText = `${topCat} (${topPct}%)`;
+
+      breakdownEl.innerHTML = topEntries.map(([cat, amt], idx) => {
+        const pct = ((amt / totalExpense) * 100).toFixed(1);
+        return `
+          <div class="flex justify-between items-center text-[11px]">
+            <span class="flex items-center gap-1.5 text-slate-700 font-medium truncate">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${chartColors[idx]}"></span>
+              <span class="truncate">${cat}</span>
+            </span>
+            <span class="font-bold text-slate-800 shrink-0">${pct}% <span class="font-normal text-slate-400">(${formatRp(amt)})</span></span>
+          </div>
+        `;
+      }).join('');
+
+      if (expenseChartInstance) expenseChartInstance.destroy();
+      expenseChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'pie',
+        data: {
+          labels: chartLabels,
+          datasets: [{
+            data: chartData,
+            backgroundColor: chartColors,
+            borderColor: '#ffffff',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  const val = Number(ctx.raw) || 0;
+                  const pct = ((val / totalExpense) * 100).toFixed(1);
+                  return ` ${ctx.label}: ${formatRp(val)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function evaluateAndShowKasbonReminders(activeAdvances) {
+      const banner = document.getElementById('kasbonReminderBanner');
+      const titleEl = document.getElementById('kasbonReminderTitle');
+      const bodyEl = document.getElementById('kasbonReminderBody');
+      const waLink = document.getElementById('waReminderLink');
+      const dueBadge = document.getElementById('kasbonDueBadge');
+
+      const urgentList = [];
+      for (const adv of (activeAdvances || [])) {
+        const diff = diffDaysFromToday(adv.dueDate);
+        if (diff === null) continue;
+        if (diff <= 1) {
+          let label = '';
+          if (diff < 0) label = `LEWAT ${Math.abs(diff)} HARI`;
+          else if (diff === 0) label = 'HARI INI (H-0)';
+          else label = 'BESOK (H-1)';
+          urgentList.push({ adv, diff, label });
+        }
+      }
+
+      if (!urgentList.length) {
+        banner.classList.add('hidden');
+        dueBadge.classList.add('hidden');
+        return;
+      }
+
+      dueBadge.classList.remove('hidden');
+      dueBadge.innerText = urgentList.length;
+      banner.classList.remove('hidden');
+
+      const first = urgentList[0];
+      titleEl.innerHTML = `<i class="fas fa-bell mr-1 text-amber-600"></i>Pengingat Lapor Kasbon: ${first.label}`;
+      bodyEl.innerText = `"${first.adv.title}" jatuh tempo lapor pada ${first.adv.dueDate} (Sisa dana: ${formatRp((first.adv.receivedAmount || 0) - (first.adv.spentAmount || 0))}).`;
+
+      const waPhone = normalizeWaIntl(getWaPhone());
+      const waText = encodeURIComponent(
+        `Halo, pengingat laporan Kasbon Operasional (${first.label}):\n` +
+        `• Periode: ${first.adv.title}\n` +
+        `• Tanggal Terima: ${first.adv.startDate}\n` +
+        `• Batas Lapor (7 Hari): ${first.adv.dueDate}\n` +
+        `• Dana Diterima: ${formatRp(first.adv.receivedAmount)}\n` +
+        `• Terpakai: ${formatRp(first.adv.spentAmount)}\n` +
+        `• Sisa Dana: ${formatRp((first.adv.receivedAmount || 0) - (first.adv.spentAmount || 0))}`
+      );
+      waLink.href = `https://wa.me/${waPhone}?text=${waText}`;
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        const alertKey = `${first.adv.id}_${first.label}_${todayStr}`;
+        if (!shownBrowserAlerts[alertKey]) {
+          shownBrowserAlerts[alertKey] = true;
+          try {
+            new Notification(`DompetQu — Lapor Kasbon ${first.label}`, {
+              body: `${first.adv.title} jatuh tempo ${first.adv.dueDate}. Segera siapkan laporan operasional 7 hari.`
+            });
+          } catch (_) {}
+        }
+      }
+    }
+
     function renderTxRowHtml(tx) {
+      const dupBadge = (tx._dupCount && tx._dupCount > 1)
+        ? `<span class="ml-1 text-[10px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded">${tx._dupCount}x sama</span>`
+        : '';
       return `
         <div class="pt-2.5 flex justify-between items-center text-xs">
           <div class="space-y-0.5 pr-2">
             <div class="font-semibold text-slate-800">
-              ${tx.category} <span class="font-normal text-slate-400">(${tx.account})</span>
-              ${tx._pending ? '<span class="ml-1 text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">Menunggu Sync</span>' : ''}
+              ${tx.category} <span class="font-normal text-slate-400">(${tx.account})</span>${dupBadge}
+              ${tx._pending ? '<span class="ml-1 text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">Belum Sync</span>' : ''}
             </div>
             <div class="text-slate-400 text-[10px]">${tx.date}${tx.note ? ' • ' + tx.note : ''}</div>
           </div>
@@ -1029,11 +1436,14 @@
       const month = document.getElementById('monthFilter').value;
       const sum = computeAllSummaries(store, month);
 
-      // Antrean sync
       const qLen = (store.pendingAdds ? store.pendingAdds.length : 0)
         + (store.pendingDeletes ? store.pendingDeletes.length : 0)
         + (store.pinjolDirty ? 1 : 0)
-        + (store.debtsDirty ? 1 : 0);
+        + (store.debtsDirty ? 1 : 0)
+        + (store.savingsDirty ? 1 : 0)
+        + (store.kasbonAdvancesDirty ? 1 : 0);
+
+      updateSyncStatusIndicator(qLen > 0);
       const qBanner = document.getElementById('queueBanner');
       if (qLen > 0) {
         qBanner.classList.remove('hidden');
@@ -1042,7 +1452,8 @@
         qBanner.classList.add('hidden');
       }
 
-      // Badge tab Hutang/Piutang
+      evaluateAndShowKasbonReminders(sum.activeAdvances);
+
       const totalActiveObligations = sum.unpaidPinjolCount + sum.activeManualCount;
       const hBadge = document.getElementById('hutangBadgeCount');
       if (totalActiveObligations > 0) {
@@ -1052,17 +1463,18 @@
         hBadge.classList.add('hidden');
       }
 
-      // 1. RENDER DASHBOR
+      // 1. DASHBOR
       document.getElementById('lastSyncLabel').innerText = store.lastSync ? 'Sync: ' + store.lastSync : 'Mode lokal';
       document.getElementById('dashPribadiNet').innerText = formatRp(sum.netBalance);
       document.getElementById('dashPribadiIn').innerText = formatRp(sum.totalIncome);
       document.getElementById('dashPribadiOut').innerText = formatRp(sum.totalExpense);
-      document.getElementById('dashKasbonPending').innerText = formatRp(sum.pendingKasbon);
-      document.getElementById('dashKasbonOutMonth').innerText = formatRp(sum.kasbonOutMonth);
-      document.getElementById('dashKasbonInMonth').innerText = formatRp(sum.kasbonInMonth);
-      document.getElementById('dashPinjolRemain').innerText = formatRp(sum.pinjolRemaining);
-      document.getElementById('dashDebtManualRemain').innerText = formatRp(sum.manualHutangTotal);
-      document.getElementById('dashPiutangRemain').innerText = formatRp(sum.manualPiutangTotal);
+      document.getElementById('dashKasbonRemaining').innerText = formatRp(sum.kasbonRemaining);
+      document.getElementById('dashKasbonReceived').innerText = formatRp(sum.totalKasbonReceived);
+      document.getElementById('dashKasbonSpent').innerText = formatRp(sum.totalKasbonSpent);
+      document.getElementById('dashSavingsTotal').innerText = formatRp(sum.totalSavings);
+      document.getElementById('dashSavingsProgressText').innerText = `${sum.savings.length} pos aktif`;
+      document.getElementById('dashHutangTotalAll').innerText = formatRp(sum.pinjolRemaining + sum.manualHutangTotal);
+      document.getElementById('dashPiutangSubText').innerText = `Piutang: ${formatRp(sum.manualPiutangTotal)}`;
 
       const shownAccounts = ['Tunai', 'E-Wallet', 'Bank CIMB'];
       const accCardsHtml = shownAccounts.map(acc => {
@@ -1075,38 +1487,46 @@
         `;
       }).join('');
       document.getElementById('dashAccountRow').innerHTML = accCardsHtml;
+      renderExpensePieChart(sum.expenseByCat, sum.totalExpense);
 
-      // 2. RENDER MENU PRIBADI
+      // 2. PRIBADI
       document.getElementById('totalIncome').innerText = formatRp(sum.totalIncome);
       document.getElementById('totalExpense').innerText = formatRp(sum.totalExpense);
       document.getElementById('netBalance').innerText = formatRp(sum.netBalance);
       document.getElementById('sideIncomeCount').innerText = sum.sideIncomeCount;
       document.getElementById('accountBalancesRow').innerHTML = accCardsHtml;
 
-      const pribadiListEl = document.getElementById('pribadiTxList');
-      pribadiListEl.innerHTML = sum.pribadiTxs.length
+      document.getElementById('pribadiTxList').innerHTML = sum.pribadiTxs.length
         ? sum.pribadiTxs.map(renderTxRowHtml).join('')
         : '<p class="text-center text-xs text-slate-400 py-4">Belum ada transaksi pribadi bulan ini.</p>';
 
-      // 3. RENDER MENU KASBON
-      document.getElementById('pendingKasbon').innerText = formatRp(sum.pendingKasbon);
+      // 3. KASBON (7 HARI)
+      document.getElementById('pendingKasbon').innerText = formatRp(sum.kasbonRemaining);
+      renderKasbonPeriodsSection(sum.activeAdvances);
+
       const posEntries = Object.entries(sum.kasbonByPos);
-      const posSummaryEl = document.getElementById('kasbonCategorySummary');
-      posSummaryEl.innerHTML = posEntries.length
+      document.getElementById('kasbonCategorySummary').innerHTML = posEntries.length
         ? posEntries.map(([pos, amt]) => `
             <div class="flex justify-between items-center bg-amber-50/70 px-3 py-1.5 rounded-lg">
               <span class="font-medium text-slate-700">${pos}</span>
               <span class="font-bold text-amber-800">${formatRp(amt)}</span>
             </div>
           `).join('')
-        : '<p class="text-slate-400 text-[11px]">Belum ada pengeluaran operasional bulan ini.</p>';
+        : '<p class="text-slate-400 text-[11px]">Belum ada pemakaian operasional bulan ini.</p>';
 
-      const kasbonListEl = document.getElementById('kasbonTxList');
-      kasbonListEl.innerHTML = sum.kasbonTxs.length
+      document.getElementById('kasbonTxList').innerHTML = sum.kasbonTxs.length
         ? sum.kasbonTxs.map(renderTxRowHtml).join('')
-        : '<p class="text-center text-xs text-slate-400 py-4">Belum ada catatan kasbon/penggantian bulan ini.</p>';
+        : '<p class="text-center text-xs text-slate-400 py-4">Belum ada catatan dana/pemakaian kasbon bulan ini.</p>';
 
-      // 4. RENDER MENU HUTANG & PIUTANG
+      // 4. TABUNGAN
+      document.getElementById('totalSavingsBalance').innerText = formatRp(sum.totalSavings);
+      const overallPct = sum.totalSavingsTarget > 0
+        ? Math.min(100, Math.round((sum.totalSavings / sum.totalSavingsTarget) * 100)) + '%'
+        : 'Aktif';
+      document.getElementById('savingsOverallPct').innerText = overallPct;
+      renderSavingsSection(sum.savings);
+
+      // 5. HUTANG & PIUTANG
       document.getElementById('subCountOnline').innerText = sum.unpaidPinjolCount;
       document.getElementById('subCountManual').innerText = sum.activeManualCount;
       document.getElementById('pinjolRemainingTotal').innerText = formatRp(sum.pinjolRemaining);
@@ -1117,92 +1537,105 @@
       renderManualDebtsSection(sum.allDebts);
     }
 
-    function renderPinjolSection(items) {
-      const listEl = document.getElementById('pinjolList');
-      if (items.length === 0) {
-        listEl.innerHTML = `
-          <div class="text-center py-6 space-y-2">
-            <p class="text-xs text-slate-400">Belum ada angsuran online di bulan ini.</p>
-            <div class="flex justify-center gap-2 flex-wrap">
-              <button type="button" onclick="openScheduleGenModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-2 rounded-xl">
-                <i class="fas fa-calendar-plus mr-1"></i>Auto Jadwal Tenor
-              </button>
-              <button type="button" onclick="openBulkPinjolModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-3 py-2 rounded-xl">
-                <i class="fas fa-layer-group mr-1"></i>Input Banyak
+    function renderKasbonPeriodsSection(activeAdvances) {
+      const el = document.getElementById('kasbonPeriodsList');
+      if (!activeAdvances || !activeAdvances.length) {
+        el.innerHTML = '<p class="text-slate-400 text-[11px] py-2">Belum ada dana kasbon aktif. Klik <strong>Terima Dana Kasbon</strong> untuk memulai siklus 7 hari.</p>';
+        return;
+      }
+
+      el.innerHTML = activeAdvances.map(adv => {
+        const received = Number(adv.receivedAmount) || 0;
+        const spent = Number(adv.spentAmount) || 0;
+        const rem = Math.max(0, received - spent);
+        const diff = diffDaysFromToday(adv.dueDate);
+
+        let statusTag = '<span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold text-[10px]">Berjalan</span>';
+        if (diff !== null) {
+          if (diff < 0) statusTag = `<span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded font-bold text-[10px]">Terlewat ${Math.abs(diff)} hr</span>`;
+          else if (diff === 0) statusTag = '<span class="bg-rose-600 text-white px-2 py-0.5 rounded font-bold text-[10px]">HARI INI LAPOR (H-0)</span>';
+          else if (diff === 1) statusTag = '<span class="bg-amber-200 text-amber-950 px-2 py-0.5 rounded font-bold text-[10px]">BESOK LAPOR (H-1)</span>';
+          else statusTag = `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold text-[10px]">Sisa ${diff} hr</span>`;
+        }
+
+        const waPhone = normalizeWaIntl(getWaPhone());
+        const waMsg = encodeURIComponent(
+          `Laporan Kasbon Operasional:\n• Judul: ${adv.title}\n• Terima: ${adv.startDate} (${formatRp(received)})\n• Batas 7 Hari: ${adv.dueDate}\n• Terpakai: ${formatRp(spent)}\n• Sisa Dana: ${formatRp(rem)}`
+        );
+
+        return `
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/60 space-y-2">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <p class="font-bold text-slate-800">${adv.title}</p>
+                <p class="text-[10px] text-slate-500">Terima: ${adv.startDate} • Lapor 7 Hari: <strong>${adv.dueDate}</strong></p>
+              </div>
+              ${statusTag}
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-[10px] bg-white p-2 rounded-lg border border-slate-100">
+              <div><span class="text-slate-400 block">Diterima</span><strong class="text-slate-800">${formatRp(received)}</strong></div>
+              <div><span class="text-slate-400 block">Terpakai</span><strong class="text-rose-600">${formatRp(spent)}</strong></div>
+              <div><span class="text-slate-400 block">Sisa Dana</span><strong class="text-emerald-700">${formatRp(rem)}</strong></div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" rel="noopener" class="text-[10px] font-bold text-emerald-700 hover:underline">
+                <i class="fab fa-whatsapp mr-1"></i>Kirim ke WA
+              </a>
+              <button onclick="markKasbonReported('${adv.id}')" class="bg-[#0b1536] hover:bg-slate-800 text-amber-300 font-bold text-[10px] px-2.5 py-1.5 rounded-lg">
+                <i class="fas fa-check mr-1"></i>Tandai Sudah Lapor
               </button>
             </div>
           </div>
         `;
-        return;
-      }
-
-      listEl.innerHTML = items.map(item => `
-        <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2.5 ${item.paid ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50/70'}">
-          <label class="flex items-start gap-2.5 cursor-pointer min-w-0 flex-1">
-            <input type="checkbox" ${item.paid ? 'checked' : ''} onchange="togglePinjolPaid('${item.id}', this.checked)"
-              class="w-4 h-4 mt-0.5 accent-emerald-600 rounded shrink-0">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-xs font-bold ${item.paid ? 'line-through text-slate-400' : 'text-slate-800'} truncate">${item.provider}</span>
-                <span class="text-[10px] font-semibold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded">${formatAngsuranLabel(item)}</span>
-              </div>
-              <p class="text-[11px] font-semibold text-slate-600 mt-0.5">
-                ${formatRp(item.amount)}
-                <span class="font-normal text-slate-400">• Potong: ${item.account}</span>
-              </p>
-            </div>
-          </label>
-          <div class="flex items-center gap-1 shrink-0">
-            <button type="button" onclick="openEditPinjolModal('${item.id}')" class="text-slate-400 hover:text-amber-600 p-1.5 text-xs" title="Edit">
-              <i class="fas fa-pen"></i>
-            </button>
-            <button type="button" onclick="deletePinjolItem('${item.id}')" class="text-slate-300 hover:text-rose-500 p-1.5 text-xs" title="Hapus">
-              <i class="fas fa-trash"></i>
-            </button>
-          </div>
-        </div>
-      `).join('');
+      }).join('');
     }
 
-    function renderManualDebtsSection(debts) {
-      const listEl = document.getElementById('debtManualList');
-      if (!debts || debts.length === 0) {
-        listEl.innerHTML = '<p class="text-center text-xs text-slate-400 py-5">Belum ada catatan hutang atau piutang manual.</p>';
+    function renderSavingsSection(savings) {
+      const listEl = document.getElementById('savingsGoalsList');
+      if (!savings || !savings.length) {
+        listEl.innerHTML = '<div class="bg-white rounded-xl p-6 text-center text-xs text-slate-400 border border-slate-100">Belum ada pos tabungan. Klik <strong>Buat Pos Tabungan Baru</strong> untuk memulai.</div>';
         return;
       }
 
-      const sorted = [...debts].sort((a, b) => Number(a.settled) - Number(b.settled));
-      listEl.innerHTML = sorted.map(d => {
-        const isHutang = d.kind === 'Hutang';
-        const badgeCls = isHutang ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800';
+      listEl.innerHTML = savings.map(g => {
+        const saved = Number(g.saved) || 0;
+        const target = Number(g.target) || 0;
+        const pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 100;
         return `
-          <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2.5 ${d.settled ? 'bg-slate-100/80 opacity-75' : 'bg-white'}">
-            <label class="flex items-start gap-2.5 cursor-pointer min-w-0 flex-1">
-              <input type="checkbox" ${d.settled ? 'checked' : ''} onchange="toggleDebtSettled('${d.id}', this.checked)"
-                class="w-4 h-4 mt-0.5 accent-emerald-600 rounded shrink-0">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${badgeCls}">${d.kind}</span>
-                  <span class="text-xs font-bold ${d.settled ? 'line-through text-slate-400' : 'text-slate-800'} truncate">${d.person}</span>
-                </div>
-                <p class="text-[11px] font-bold ${isHutang ? 'text-rose-600' : 'text-emerald-600'} mt-0.5">
-                  ${formatRp(d.amount)} <span class="font-normal text-slate-400">• Akun: ${d.account}</span>
-                </p>
-                <p class="text-[10px] text-slate-400">
-                  Catat: ${d.date || '-'}${d.dueDate ? ' • Tempo: ' + d.dueDate : ''}${d.note ? ' • ' + d.note : ''}
-                </p>
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-800">${g.name}</h3>
+                <p class="text-[10px] text-slate-400">Akun: ${g.account}${g.note ? ' • ' + g.note : ''}</p>
               </div>
-            </label>
-            <button type="button" onclick="deleteDebtItem('${d.id}')" class="text-slate-300 hover:text-rose-500 p-1.5 text-xs shrink-0" title="Hapus">
-              <i class="fas fa-trash"></i>
-            </button>
+              <button onclick="deleteSavingGoal('${g.id}')" class="text-slate-300 hover:text-rose-500 text-xs p-1" title="Hapus pos">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+            <div class="flex justify-between items-baseline text-xs">
+              <span class="font-black text-emerald-700 text-sm">${formatRp(saved)}</span>
+              <span class="text-[11px] text-slate-500">${target > 0 ? 'Target ' + formatRp(target) + ' (' + pct + '%)' : 'Tanpa target'}</span>
+            </div>
+            ${target > 0 ? `
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div>
+              </div>
+            ` : ''}
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button onclick="adjustSaving('${g.id}', 'setor')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold py-1.5 rounded-lg text-xs">
+                <i class="fas fa-plus mr-1"></i>Setor
+              </button>
+              <button onclick="adjustSaving('${g.id}', 'tarik')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold py-1.5 rounded-lg text-xs">
+                <i class="fas fa-minus mr-1"></i>Tarik
+              </button>
+            </div>
           </div>
         `;
       }).join('');
     }
 
     // -------------------------------------------------------------------------
-    // FORM TRANSAKSI PRIBADI
+    // FORM TRANSAKSI PRIBADI (DENGAN CEK DUPLIKAT)
     // -------------------------------------------------------------------------
     function openPribadiForm(type) {
       document.getElementById('txType').value = type;
@@ -1227,22 +1660,44 @@
     async function submitForm(e) {
       e.preventDefault();
       if (!activeUser) return;
+
+      const type = document.getElementById('txType').value;
+      const amount = Number(document.getElementById('txAmount').value);
+      const category = document.getElementById('txCategory').value;
+      const account = document.getElementById('txAccount').value;
+      const date = document.getElementById('txDate').value || new Date().toISOString().split('T')[0];
+      const note = document.getElementById('txNote').value.trim();
+
+      const store = getLocalStore();
+      const isDuplicate = (store.transactions || []).some(existing =>
+        String(existing.date || '').slice(0, 10) === date &&
+        existing.type === type &&
+        existing.category === category &&
+        existing.account === account &&
+        Number(existing.amount) === amount &&
+        String(existing.note || '').trim().toLowerCase() === note.toLowerCase()
+      );
+
+      if (isDuplicate) {
+        const proceed = confirm('Transaksi dengan nominal, kategori, akun, tanggal, dan catatan yang sama sudah ada. Tetap simpan sebagai transaksi baru?');
+        if (!proceed) return;
+      }
+
       const btn = document.getElementById('btnSubmit');
       btn.disabled = true;
       btn.innerText = 'Menyimpan...';
 
       const tx = {
         id: 'TX-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-        type: document.getElementById('txType').value,
-        amount: Number(document.getElementById('txAmount').value),
-        category: document.getElementById('txCategory').value,
-        account: document.getElementById('txAccount').value,
-        date: document.getElementById('txDate').value || new Date().toISOString().split('T')[0],
-        note: document.getElementById('txNote').value.trim(),
+        type,
+        amount,
+        category,
+        account,
+        date,
+        note,
         _pending: true
       };
 
-      const store = getLocalStore();
       store.transactions.unshift(tx);
       store.pendingAdds.push(tx);
       saveLocalStore(store);
@@ -1256,74 +1711,255 @@
     }
 
     // -------------------------------------------------------------------------
-    // FORM KASBON / OPERASIONAL KANTOR
+    // KASBON OPERASIONAL 7 HARI (TERIMA DANA DULU -> PAKAI -> LAPOR)
     // -------------------------------------------------------------------------
-    function openKasbonForm(type) {
-      document.getElementById('kbType').value = type;
-      const master = getMasterDataLocal();
-      const accs = master.accounts || DEFAULT_MASTER.accounts;
-      document.getElementById('kbAccount').innerHTML = accs.map(a => `<option value="${a}">${a}</option>`).join('');
+    function updateAdvDuePreview() {
+      const startVal = document.getElementById('advStartDate').value || todayStr;
+      document.getElementById('advDueDate').value = addDaysToDateStr(startVal, 7);
+    }
 
-      if (type === 'Pengeluaran') {
-        document.getElementById('kasbonModalTitle').innerText = 'Catat Pengeluaran Operasional Kantor';
-        document.getElementById('kbSubCategoryWrap').classList.remove('hidden');
-        document.getElementById('kbSubCategory').innerHTML = (master.kasbonCat || DEFAULT_MASTER.kasbonCat)
-          .map(c => `<option value="${c}">${c}</option>`).join('');
-        document.getElementById('kbAccountLabel').innerText = 'Sumber Dana Talangan (mis. Bank CIMB / Tunai)';
-        document.getElementById('btnSubmitKasbon').innerText = 'Simpan Pengeluaran Kantor';
+    function openKasbonAdvanceModal() {
+      const startVal = new Date().toISOString().split('T')[0];
+      document.getElementById('advTitle').value = '';
+      document.getElementById('advAmount').value = '';
+      document.getElementById('advStartDate').value = startVal;
+      document.getElementById('advDueDate').value = addDaysToDateStr(startVal, 7);
+      document.getElementById('advNote').value = '';
+      const accs = getNonKasbonAccounts();
+      document.getElementById('advAccount').innerHTML = accs.map(a => `<option value="${a}">${a}</option>`).join('');
+      document.getElementById('kasbonAdvanceModal').classList.remove('hidden');
+    }
+
+    function closeKasbonAdvanceModal() {
+      document.getElementById('kasbonAdvanceModal').classList.add('hidden');
+    }
+
+    async function submitKasbonAdvance(e) {
+      e.preventDefault();
+      if (!activeUser) return;
+      const title = document.getElementById('advTitle').value.trim();
+      const amount = Number(document.getElementById('advAmount').value) || 0;
+      const account = document.getElementById('advAccount').value;
+      const startDate = document.getElementById('advStartDate').value || todayStr;
+      const dueDate = addDaysToDateStr(startDate, 7);
+      const note = document.getElementById('advNote').value.trim();
+
+      const adv = {
+        id: 'KBA-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        title,
+        receivedAmount: amount,
+        spentAmount: 0,
+        account,
+        startDate,
+        dueDate,
+        status: 'Aktif',
+        note
+      };
+
+      const tx = {
+        id: 'TX-KBR-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        type: 'Pemasukan',
+        category: 'Penggantian Kasbon Kantor',
+        account: 'Kasbon / Talangan Kantor',
+        amount,
+        date: startDate,
+        note: `Dana Kasbon Diterima (${title}) • Lapor ${dueDate}`,
+        _pending: true
+      };
+
+      const store = getLocalStore();
+      store.kasbonAdvances = [adv, ...(store.kasbonAdvances || [])];
+      store.kasbonAdvancesDirty = true;
+      store.transactions.unshift(tx);
+      store.pendingAdds.push(tx);
+      saveLocalStore(store);
+
+      closeKasbonAdvanceModal();
+      switchPage('kasbon');
+      renderLocalState();
+      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+    }
+
+    function openKasbonForm() {
+      const store = getLocalStore();
+      const activeAdv = (store.kasbonAdvances || []).filter(a => a.status !== 'Dilaporkan');
+      const sel = document.getElementById('kbAdvanceId');
+      if (activeAdv.length) {
+        sel.innerHTML = activeAdv.map(a => `<option value="${a.id}">${a.title} (Sisa ${formatRp((a.receivedAmount || 0) - (a.spentAmount || 0))})</option>`).join('');
       } else {
-        document.getElementById('kasbonModalTitle').innerText = 'Terima Penggantian Kasbon Kantor';
-        document.getElementById('kbSubCategoryWrap').classList.add('hidden');
-        document.getElementById('kbAccountLabel').innerText = 'Masuk ke Akun Mana';
-        document.getElementById('btnSubmitKasbon').innerText = 'Simpan Penggantian Kasbon';
+        sel.innerHTML = '<option value="">Kasbon Umum (Tanpa Periode Khusus)</option>';
       }
 
+      const master = getMasterDataLocal();
+      document.getElementById('kbSubCategory').innerHTML = (master.kasbonCat || DEFAULT_MASTER.kasbonCat)
+        .map(c => `<option value="${c}">${c}</option>`).join('');
+      document.getElementById('kbDate').value = new Date().toISOString().split('T')[0];
       document.getElementById('kasbonModal').classList.remove('hidden');
     }
 
     function closeKasbonModal() {
       document.getElementById('kasbonModal').classList.add('hidden');
       document.getElementById('kasbonForm').reset();
-      document.getElementById('kbDate').value = new Date().toISOString().split('T')[0];
     }
 
     async function submitKasbonForm(e) {
       e.preventDefault();
       if (!activeUser) return;
-      const type = document.getElementById('kbType').value;
-      const amount = Number(document.getElementById('kbAmount').value);
-      const account = document.getElementById('kbAccount').value;
-      const date = document.getElementById('kbDate').value || new Date().toISOString().split('T')[0];
+      const advId = document.getElementById('kbAdvanceId').value;
+      const amount = Number(document.getElementById('kbAmount').value) || 0;
+      const subPos = document.getElementById('kbSubCategory').value;
+      const date = document.getElementById('kbDate').value || todayStr;
       const rawNote = document.getElementById('kbNote').value.trim();
 
-      let category = 'Operasional Kantor';
-      let finalNote = rawNote;
-
-      if (type === 'Pengeluaran') {
-        const subPos = document.getElementById('kbSubCategory').value;
-        finalNote = rawNote ? `${subPos}: ${rawNote}` : subPos;
-      } else {
-        category = 'Penggantian Kasbon Kantor';
-        finalNote = rawNote || 'Reimburse operasional kantor';
+      const store = getLocalStore();
+      if (advId) {
+        const adv = (store.kasbonAdvances || []).find(a => a.id === advId);
+        if (adv) {
+          adv.spentAmount = (Number(adv.spentAmount) || 0) + amount;
+          store.kasbonAdvancesDirty = true;
+        }
       }
 
       const tx = {
-        id: 'TX-KB-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-        type,
+        id: 'TX-KBO-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        type: 'Pengeluaran',
+        category: 'Operasional Kantor',
+        account: 'Kasbon / Talangan Kantor',
         amount,
-        category,
-        account,
         date,
-        note: finalNote,
+        note: rawNote ? `${subPos}: ${rawNote}` : subPos,
         _pending: true
       };
 
-      const store = getLocalStore();
       store.transactions.unshift(tx);
       store.pendingAdds.push(tx);
       saveLocalStore(store);
 
       closeKasbonModal();
+      renderLocalState();
+      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+    }
+
+    async function markKasbonReported(advId) {
+      if (!confirm('Tandai periode kasbon 7 hari ini sebagai SUDAH DILAPORKAN?')) return;
+      const store = getLocalStore();
+      const adv = (store.kasbonAdvances || []).find(a => a.id === advId);
+      if (!adv) return;
+      adv.status = 'Dilaporkan';
+      store.kasbonAdvancesDirty = true;
+      saveLocalStore(store);
+      renderLocalState();
+      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+    }
+
+    // -------------------------------------------------------------------------
+    // TABUNGAN
+    // -------------------------------------------------------------------------
+    function openSavingModal() {
+      document.getElementById('savName').value = '';
+      document.getElementById('savTarget').value = '';
+      document.getElementById('savInitial').value = '0';
+      document.getElementById('savNote').value = '';
+      const accs = getNonKasbonAccounts();
+      document.getElementById('savAccount').innerHTML = accs.map(a => `<option value="${a}">${a}</option>`).join('');
+      document.getElementById('savingModal').classList.remove('hidden');
+    }
+
+    function closeSavingModal() {
+      document.getElementById('savingModal').classList.add('hidden');
+    }
+
+    async function submitSavingForm(e) {
+      e.preventDefault();
+      if (!activeUser) return;
+      const name = document.getElementById('savName').value.trim();
+      const target = Number(document.getElementById('savTarget').value) || 0;
+      const saved = Number(document.getElementById('savInitial').value) || 0;
+      const account = document.getElementById('savAccount').value;
+      const note = document.getElementById('savNote').value.trim();
+
+      const goal = {
+        id: 'SV-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        name,
+        target,
+        saved,
+        account,
+        note
+      };
+
+      const store = getLocalStore();
+      store.savings = [goal, ...(store.savings || [])];
+      store.savingsDirty = true;
+
+      if (saved > 0) {
+        const tx = {
+          id: 'TX-SV-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+          type: 'Pengeluaran',
+          category: 'Tabungan',
+          account,
+          amount: saved,
+          date: new Date().toISOString().split('T')[0],
+          note: `Setoran awal tabungan: ${name}`,
+          _pending: true
+        };
+        store.transactions.unshift(tx);
+        store.pendingAdds.push(tx);
+      }
+
+      saveLocalStore(store);
+      closeSavingModal();
+      switchPage('tabungan');
+      renderLocalState();
+      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+    }
+
+    async function adjustSaving(goalId, actionKind) {
+      const store = getLocalStore();
+      const goal = (store.savings || []).find(g => g.id === goalId);
+      if (!goal) return;
+
+      const promptText = actionKind === 'setor'
+        ? `Nominal setor ke "${goal.name}" (Rp):`
+        : `Nominal tarik dari "${goal.name}" (Rp) [Saldo saat ini: ${formatRp(goal.saved)}]:`;
+      const input = prompt(promptText);
+      const amt = Number(input);
+      if (!amt || amt <= 0) return;
+
+      if (actionKind === 'tarik' && amt > (Number(goal.saved) || 0)) {
+        alert('Nominal tarik melebihi saldo pos tabungan.');
+        return;
+      }
+
+      const isSetor = actionKind === 'setor';
+      goal.saved = isSetor
+        ? (Number(goal.saved) || 0) + amt
+        : Math.max(0, (Number(goal.saved) || 0) - amt);
+
+      const tx = {
+        id: 'TX-SV-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        type: isSetor ? 'Pengeluaran' : 'Pemasukan',
+        category: 'Tabungan',
+        account: goal.account || 'Bank CIMB',
+        amount: amt,
+        date: new Date().toISOString().split('T')[0],
+        note: isSetor ? `Setor tabungan: ${goal.name}` : `Tarik tabungan: ${goal.name}`,
+        _pending: true
+      };
+
+      store.savingsDirty = true;
+      store.transactions.unshift(tx);
+      store.pendingAdds.push(tx);
+      saveLocalStore(store);
+      renderLocalState();
+      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+    }
+
+    async function deleteSavingGoal(goalId) {
+      if (!confirm('Hapus pos tabungan ini?')) return;
+      const store = getLocalStore();
+      store.savings = (store.savings || []).filter(g => g.id !== goalId);
+      store.savingsDirty = true;
+      saveLocalStore(store);
       renderLocalState();
       if (navigator.onLine && isApiConfigured()) await syncNow(false);
     }
@@ -1431,7 +2067,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // LOGIKA HUTANG ONLINE (AUTO-JADWAL TENOR, BULK, EDIT, CEKLIS LUNAS)
+    // LOGIKA HUTANG ONLINE
     // -------------------------------------------------------------------------
     function updateSchedulePreview() {
       const startMonth = document.getElementById('schedStartMonth').value || document.getElementById('monthFilter').value;
@@ -1772,10 +2408,11 @@
     }
 
     // -------------------------------------------------------------------------
-    // PENGATURAN AKUN
+    // PENGATURAN AKUN & NO. WA
     // -------------------------------------------------------------------------
     function openAccountModal() {
       document.getElementById('newUsername').value = activeUser;
+      document.getElementById('waReminderPhone').value = getWaPhone();
       document.getElementById('currentPassword').value = '';
       document.getElementById('newPassword').value = '';
       document.getElementById('accountModal').classList.remove('hidden');
@@ -1788,6 +2425,7 @@
     async function submitAccountUpdate(e) {
       e.preventDefault();
       const newUsername = document.getElementById('newUsername').value.trim().toLowerCase();
+      const waPhone = document.getElementById('waReminderPhone').value.trim() || DEFAULT_WA_PHONE;
       const currentPw = document.getElementById('currentPassword').value;
       const newPw = document.getElementById('newPassword').value;
       if (!newUsername || !currentPw) return;
@@ -1808,6 +2446,9 @@
       btn.innerText = 'Menyimpan...';
 
       try {
+        localStorage.setItem(WA_KEY, waPhone);
+        document.getElementById('waTargetDisplay').innerText = waPhone;
+
         const finalHash = newPw ? await hashPassword(newPw) : (users[activeUser] || currentHash);
         const oldUser = activeUser;
 
@@ -1835,10 +2476,10 @@
         document.getElementById('activeUserDisplay').innerText = 'Akun: ' + activeUser;
         closeAccountModal();
         renderLocalState();
-        alert('Pengaturan akun berhasil diperbarui.');
+        alert('Pengaturan akun & nomor WA berhasil diperbarui.');
       } finally {
         btn.disabled = false;
-        btn.innerText = 'Simpan Perubahan Akun';
+        btn.innerText = 'Simpan Perubahan Akun & WA';
       }
     }
 
@@ -1860,7 +2501,9 @@
         if ((store.pendingAdds && store.pendingAdds.length > 0)
           || (store.pendingDeletes && store.pendingDeletes.length > 0)
           || store.pinjolDirty
-          || store.debtsDirty) {
+          || store.debtsDirty
+          || store.savingsDirty
+          || store.kasbonAdvancesDirty) {
           await fetch(API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1870,13 +2513,17 @@
               pendingAdds: store.pendingAdds || [],
               pendingDeletes: store.pendingDeletes || [],
               pinjolItems: store.pinjolDirty ? (store.pinjol || []) : null,
-              debtsItems: store.debtsDirty ? (store.debts || []) : null
+              debtsItems: store.debtsDirty ? (store.debts || []) : null,
+              savingsItems: store.savingsDirty ? (store.savings || []) : null,
+              kasbonAdvances: store.kasbonAdvancesDirty ? (store.kasbonAdvances || []) : null
             })
           });
           store.pendingAdds = [];
           store.pendingDeletes = [];
           store.pinjolDirty = false;
           store.debtsDirty = false;
+          store.savingsDirty = false;
+          store.kasbonAdvancesDirty = false;
         }
 
         if (pullRemote) {
@@ -1917,6 +2564,12 @@
             }
             if (dashJson && Array.isArray(dashJson.debts) && !store.debtsDirty) {
               store.debts = dashJson.debts;
+            }
+            if (dashJson && Array.isArray(dashJson.savings) && !store.savingsDirty) {
+              store.savings = dashJson.savings;
+            }
+            if (dashJson && Array.isArray(dashJson.kasbonAdvances) && !store.kasbonAdvancesDirty) {
+              store.kasbonAdvances = dashJson.kasbonAdvances;
             }
           }
         }
