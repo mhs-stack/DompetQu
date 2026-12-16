@@ -1255,11 +1255,24 @@
       const unpaidPinjol = monthPinjol.filter(p => !p.paid);
       const pinjolRemaining = unpaidPinjol.reduce((s, p) => s + (Number(p.amount) || 0), 0);
 
-      const allDebts = store.debts || [];
+      const allDebts = (store.debts || []).map(d => {
+        const total = Number(d.amount) || 0;
+        const paid = Math.min(total, Math.max(0, Number(d.paidAmount) || 0));
+        const remaining = Math.max(0, total - paid);
+        const settled = Boolean(d.settled) || (total > 0 && remaining === 0);
+        return {
+          ...d,
+          amount: total,
+          paidAmount: paid,
+          remaining,
+          settled,
+          payments: Array.isArray(d.payments) ? d.payments : []
+        };
+      });
       const activeHutangManual = allDebts.filter(d => d.kind === 'Hutang' && !d.settled);
       const activePiutangManual = allDebts.filter(d => d.kind === 'Piutang' && !d.settled);
-      const manualHutangTotal = activeHutangManual.reduce((s, d) => s + (Number(d.amount) || 0), 0);
-      const manualPiutangTotal = activePiutangManual.reduce((s, d) => s + (Number(d.amount) || 0), 0);
+      const manualHutangTotal = activeHutangManual.reduce((s, d) => s + d.remaining, 0);
+      const manualPiutangTotal = activePiutangManual.reduce((s, d) => s + d.remaining, 0);
 
       const savings = store.savings || [];
       const totalSavings = savings.reduce((s, g) => s + (Number(g.saved) || 0), 0);
@@ -2063,6 +2076,128 @@
       document.getElementById('debtForm').reset();
     }
 
+    function renderManualDebtsSection(allDebts) {
+      const listEl = document.getElementById('debtManualList');
+      if (!listEl) return;
+      if (!allDebts || !allDebts.length) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-3">Belum ada catatan hutang atau piutang manual.</p>';
+        return;
+      }
+
+      listEl.innerHTML = allDebts.map(d => {
+        const total = Number(d.amount) || 0;
+        const paid = Math.min(total, Math.max(0, Number(d.paidAmount) || 0));
+        const rem = Math.max(0, total - paid);
+        const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
+        const isPiutang = d.kind === 'Piutang';
+        const payCount = Array.isArray(d.payments) ? d.payments.length : 0;
+
+        return `
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/70 space-y-2 text-xs">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isPiutang ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                  ${d.kind}
+                </span>
+                <span class="font-bold text-slate-800 ml-1">${d.person}</span>
+                <span class="text-[10px] text-slate-400 ml-1">(${d.account || 'Tunai'})</span>
+                <p class="text-[10px] text-slate-400 mt-0.5">
+                  Catat: ${d.date}${d.dueDate ? ' • Tempo: ' + d.dueDate : ''}${d.note ? ' • ' + d.note : ''}
+                </p>
+              </div>
+              <button onclick="deleteDebtItem('${d.id}')" class="text-slate-300 hover:text-rose-500 p-1" aria-label="Hapus">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+
+            <div class="flex justify-between items-baseline">
+              <div>
+                <span class="text-[10px] text-slate-500 block">Sisa ${isPiutang ? 'Piutang' : 'Hutang'}</span>
+                <strong class="text-sm font-black ${d.settled ? 'text-emerald-700' : 'text-slate-800'}">${formatRp(rem)}</strong>
+              </div>
+              <div class="text-right text-[10px] text-slate-500">
+                <div>Terbayar: <strong class="text-slate-700">${formatRp(paid)}</strong> / ${formatRp(total)}</div>
+                <div>${d.settled ? 'Lunas' : pct + '% terbayar'}${payCount > 0 ? ' • ' + payCount + 'x cicil' : ''}</div>
+              </div>
+            </div>
+
+            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full ${isPiutang ? 'bg-emerald-500' : 'bg-rose-500'} rounded-full" style="width:${pct}%"></div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                <input type="checkbox" ${d.settled ? 'checked' : ''} onchange="toggleDebtSettled('${d.id}', this.checked)" class="rounded">
+                <span>Tandai Lunas</span>
+              </label>
+              ${!d.settled && rem > 0 ? `
+                <button onclick="payDebtPartial('${d.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1 rounded-lg text-[11px]">
+                  + Bayar Sebagian
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function payDebtPartial(id) {
+      const store = getLocalStore();
+      const target = (store.debts || []).find(d => d.id === id);
+      if (!target) return;
+
+      const total = Number(target.amount) || 0;
+      const currentPaid = Math.min(total, Math.max(0, Number(target.paidAmount) || 0));
+      const remaining = Math.max(0, total - currentPaid);
+      if (remaining <= 0) return;
+
+      const isPiutang = target.kind === 'Piutang';
+      const input = prompt(
+        `Masukkan nominal ${isPiutang ? 'bayar sebagian piutang dari' : 'bayar sebagian hutang ke'} ${target.person}\n(Sisa saat ini: ${formatRp(remaining)}):`
+      );
+      const payAmt = Number(input);
+      if (!payAmt || payAmt <= 0) return;
+
+      if (payAmt > remaining) {
+        alert(`Nominal melebihi sisa (${formatRp(remaining)}). Masukkan maksimal ${formatRp(remaining)}.`);
+        return;
+      }
+
+      const newPaid = currentPaid + payAmt;
+      const newRemaining = Math.max(0, total - newPaid);
+      const isNowSettled = newRemaining === 0;
+      const txId = 'TX-DBP-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+      const txDate = new Date().toISOString().split('T')[0];
+
+      const tx = {
+        id: txId,
+        type: isPiutang ? 'Pemasukan' : 'Pengeluaran',
+        category: isPiutang ? 'Pendapatan Lain-lain' : 'Bayar Hutang',
+        account: target.account || 'Tunai',
+        amount: payAmt,
+        date: txDate,
+        note: isPiutang
+          ? `Bayar sebagian piutang dari ${target.person} (Sisa ${formatRp(newRemaining)})`
+          : `Bayar sebagian hutang ke ${target.person} (Sisa ${formatRp(newRemaining)})`,
+        _pending: true
+      };
+
+      target.paidAmount = newPaid;
+      target.payments = Array.isArray(target.payments) ? target.payments : [];
+      target.payments.push({ id: txId, amount: payAmt, date: txDate });
+      if (isNowSettled) {
+        target.settled = true;
+        target.txId = txId;
+      }
+
+      store.transactions.unshift(tx);
+      store.pendingAdds.push(tx);
+      store.debtsDirty = true;
+      saveLocalStore(store);
+      renderLocalState();
+      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+    }
+
     async function submitDebtForm(e) {
       e.preventDefault();
       if (!activeUser) return;
@@ -2071,6 +2206,8 @@
         kind: document.getElementById('debtKind').value,
         person: document.getElementById('debtPerson').value.trim(),
         amount: Number(document.getElementById('debtAmount').value) || 0,
+        paidAmount: 0,
+        payments: [],
         account: document.getElementById('debtAccount').value,
         date: document.getElementById('debtDate').value || new Date().toISOString().split('T')[0],
         dueDate: document.getElementById('debtDueDate').value || '',
@@ -2096,32 +2233,51 @@
       const target = (store.debts || []).find(d => d.id === id);
       if (!target) return;
 
+      const total = Number(target.amount) || 0;
+      const currentPaid = Math.min(total, Math.max(0, Number(target.paidAmount) || 0));
+      const remaining = Math.max(0, total - currentPaid);
+      const isHutang = target.kind === 'Hutang';
+
       if (checked) {
-        const txId = 'TX-DB-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
-        const isHutang = target.kind === 'Hutang';
-        const tx = {
-          id: txId,
-          type: isHutang ? 'Pengeluaran' : 'Pemasukan',
-          category: isHutang ? 'Bayar Hutang' : 'Pendapatan Lain-lain',
-          account: target.account || 'Tunai',
-          amount: Number(target.amount) || 0,
-          date: new Date().toISOString().split('T')[0],
-          note: isHutang ? `Pelunasan hutang ke ${target.person}` : `Pelunasan piutang dari ${target.person}`,
-          _pending: true
-        };
+        let txId = target.txId || '';
+        if (remaining > 0) {
+          txId = 'TX-DB-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+          const txDate = new Date().toISOString().split('T')[0];
+          const tx = {
+            id: txId,
+            type: isHutang ? 'Pengeluaran' : 'Pemasukan',
+            category: isHutang ? 'Bayar Hutang' : 'Pendapatan Lain-lain',
+            account: target.account || 'Tunai',
+            amount: remaining,
+            date: txDate,
+            note: isHutang ? `Pelunasan sisa hutang ke ${target.person}` : `Pelunasan sisa piutang dari ${target.person}`,
+            _pending: true
+          };
+          target.payments = Array.isArray(target.payments) ? target.payments : [];
+          target.payments.push({ id: txId, amount: remaining, date: txDate });
+          store.transactions.unshift(tx);
+          store.pendingAdds.push(tx);
+        }
+        target.paidAmount = total;
         target.settled = true;
         target.txId = txId;
-        store.transactions.unshift(tx);
-        store.pendingAdds.push(tx);
       } else {
-        const oldTxId = target.txId;
+        const payments = Array.isArray(target.payments) ? target.payments : [];
+        const lastPay = payments.length ? payments[payments.length - 1] : null;
+        const txToRemoveId = (lastPay && lastPay.id) ? lastPay.id : target.txId;
+        const txObj = txToRemoveId ? (store.transactions || []).find(t => String(t.id) === String(txToRemoveId)) : null;
+        const refundedAmt = lastPay ? (Number(lastPay.amount) || 0) : (txObj ? (Number(txObj.amount) || 0) : 0);
+
+        if (lastPay) payments.pop();
+        target.paidAmount = Math.max(0, currentPaid - refundedAmt);
         target.settled = false;
         target.txId = '';
-        if (oldTxId) {
-          store.transactions = store.transactions.filter(t => String(t.id) !== String(oldTxId));
-          store.pendingAdds = (store.pendingAdds || []).filter(t => String(t.id) !== String(oldTxId));
+
+        if (txToRemoveId) {
+          store.transactions = store.transactions.filter(t => String(t.id) !== String(txToRemoveId));
+          store.pendingAdds = (store.pendingAdds || []).filter(t => String(t.id) !== String(txToRemoveId));
           store.pendingDeletes = store.pendingDeletes || [];
-          if (!store.pendingDeletes.includes(oldTxId)) store.pendingDeletes.push(oldTxId);
+          if (!store.pendingDeletes.includes(txToRemoveId)) store.pendingDeletes.push(txToRemoveId);
         }
       }
 
@@ -2134,10 +2290,20 @@
     async function deleteDebtItem(id) {
       const store = getLocalStore();
       const target = (store.debts || []).find(d => d.id === id);
-      if (target && target.settled && target.txId) {
-        store.transactions = store.transactions.filter(t => String(t.id) !== String(target.txId));
-        store.pendingDeletes = store.pendingDeletes || [];
-        if (!store.pendingDeletes.includes(target.txId)) store.pendingDeletes.push(target.txId);
+      if (target) {
+        const txIds = new Set();
+        if (target.txId) txIds.add(String(target.txId));
+        if (Array.isArray(target.payments)) {
+          target.payments.forEach(p => { if (p && p.id) txIds.add(String(p.id)); });
+        }
+        if (txIds.size > 0) {
+          store.transactions = store.transactions.filter(t => !txIds.has(String(t.id)));
+          store.pendingAdds = (store.pendingAdds || []).filter(t => !txIds.has(String(t.id)));
+          store.pendingDeletes = store.pendingDeletes || [];
+          txIds.forEach(tid => {
+            if (!store.pendingDeletes.includes(tid)) store.pendingDeletes.push(tid);
+          });
+        }
       }
       store.debts = (store.debts || []).filter(d => d.id !== id);
       store.debtsDirty = true;
