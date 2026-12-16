@@ -1099,6 +1099,7 @@
       const defaults = {
         transactions: [],
         pinjol: [],
+        deletedPinjolIds: [],
         debts: [],
         savings: [],
         kasbonAdvances: [],
@@ -1129,6 +1130,14 @@
 
     function saveLocalStore(store) {
       localStorage.setItem(storageKey('store_v1'), JSON.stringify(store));
+      try {
+        if (Array.isArray(store.pinjol)) {
+          localStorage.setItem(storageKey('pinjol_vault_v1'), JSON.stringify({
+            items: store.pinjol,
+            deletedIds: store.deletedPinjolIds || []
+          }));
+        }
+      } catch (_) {}
     }
 
     function isApiConfigured() {
@@ -2730,6 +2739,10 @@
     async function deletePinjolItem(id) {
       const store = getLocalStore();
       const target = (store.pinjol || []).find(p => String(p.id) === String(id));
+      store.deletedPinjolIds = store.deletedPinjolIds || [];
+      if (!store.deletedPinjolIds.includes(String(id))) {
+        store.deletedPinjolIds.push(String(id));
+      }
       if (target && target.paid && target.txId) {
         store.transactions = store.transactions.filter(t => String(t.id) !== String(target.txId));
         store.pendingDeletes = store.pendingDeletes || [];
@@ -2852,6 +2865,7 @@
           || store.savingsDirty
           || store.kasbonAdvancesDirty;
 
+        let postAccepted = false;
         if (hasDirty) {
           const postRes = await fetch(API_URL, {
             method: 'POST',
@@ -2869,13 +2883,18 @@
           });
 
           if (postRes && postRes.ok) {
-            store.pendingAdds = [];
-            store.pendingDeletes = [];
-            store.pinjolDirty = false;
-            store.debtsDirty = false;
-            store.savingsDirty = false;
-            store.kasbonAdvancesDirty = false;
-            saveLocalStore(store);
+            let postJson = null;
+            try { postJson = await postRes.json(); } catch (_) {}
+            if (!postJson || postJson.ok !== false) {
+              postAccepted = true;
+              store.pendingAdds = [];
+              store.pendingDeletes = [];
+              store.pinjolDirty = false;
+              store.debtsDirty = false;
+              store.savingsDirty = false;
+              store.kasbonAdvancesDirty = false;
+              saveLocalStore(store);
+            }
           }
         }
 
@@ -2908,18 +2927,52 @@
               const fetchedClean = dashJson.transactions.map(t => ({ ...t, _pending: false }));
               store.transactions = [...fetchedClean, ...keptLocal];
             }
-            if (dashJson && Array.isArray(dashJson.pinjol) && !store.pinjolDirty) {
-              const remoteMap = new Map(dashJson.pinjol.map(p => [String(p.id), {
-                ...p,
-                date: p.date ? String(p.date).slice(0, 10) : ((p.month || month) + '-01'),
-                month: p.month || (p.date ? String(p.date).slice(0, 7) : month),
-                installmentNo: Number(p.installmentNo) || 1,
-                totalTenor: Number(p.totalTenor) || 1
-              }]));
-              // Pertahankan item lokal yang belum ada di respon server agar tidak hilang saat reload/sync
-              const localOnly = (store.pinjol || []).filter(p => !remoteMap.has(String(p.id)));
-              store.pinjol = [...Array.from(remoteMap.values()), ...localOnly];
+
+            let vaultItems = [];
+            let vaultDeleted = new Set(store.deletedPinjolIds || []);
+            try {
+              const rawVault = localStorage.getItem(storageKey('pinjol_vault_v1'));
+              if (rawVault) {
+                const parsedVault = JSON.parse(rawVault);
+                if (Array.isArray(parsedVault.items)) vaultItems = parsedVault.items;
+                if (Array.isArray(parsedVault.deletedIds)) {
+                  parsedVault.deletedIds.forEach(did => vaultDeleted.add(String(did)));
+                }
+              }
+            } catch (_) {}
+
+            const mergedPinjolMap = new Map();
+            const normalizePinjolItem = (p) => ({
+              ...p,
+              date: p.date ? String(p.date).slice(0, 10) : ((p.month || month) + '-01'),
+              month: p.month || (p.date ? String(p.date).slice(0, 7) : month),
+              installmentNo: Number(p.installmentNo) || 1,
+              totalTenor: Number(p.totalTenor) || 1
+            });
+
+            // 1. Jika server mengembalikan daftar pinjol, muat dulu sebagai dasar
+            if (dashJson && Array.isArray(dashJson.pinjol)) {
+              dashJson.pinjol.forEach(p => {
+                const norm = normalizePinjolItem(p);
+                if (!vaultDeleted.has(String(norm.id))) {
+                  mergedPinjolMap.set(String(norm.id), norm);
+                }
+              });
             }
+
+            // 2. Masukkan/timpa dengan item dari vault & store lokal agar data yang baru diinput tidak hilang walau backend Apps Script belum menyimpan pinjolItems
+            [...vaultItems, ...(store.pinjol || [])].forEach(p => {
+              if (!p || !p.id) return;
+              const sid = String(p.id);
+              if (vaultDeleted.has(sid)) return;
+              const norm = normalizePinjolItem(p);
+              if (!mergedPinjolMap.has(sid) || store.pinjolDirty || postAccepted) {
+                mergedPinjolMap.set(sid, norm);
+              }
+            });
+
+            store.pinjol = Array.from(mergedPinjolMap.values());
+            store.deletedPinjolIds = Array.from(vaultDeleted);
             if (dashJson && Array.isArray(dashJson.debts) && !store.debtsDirty) {
               store.debts = dashJson.debts;
             }
