@@ -413,6 +413,17 @@
           </div>
           <div id="pinjolList" class="space-y-2.5"></div>
         </section>
+
+        <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 space-y-3">
+          <div class="flex justify-between items-center">
+            <div>
+              <h3 class="text-xs font-bold text-slate-800"><i class="fas fa-history text-emerald-600 mr-1.5"></i>Riwayat Bayar Hutang Online (Bulan Ini)</h3>
+              <p class="text-[10px] text-slate-400">Cek angsuran online yang sudah dibayar bulan ini dan yang masih menunggu</p>
+            </div>
+            <span id="onlinePaidMonthCountBadge" class="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full">0 Lunas</span>
+          </div>
+          <div id="onlinePaymentHistoryList" class="space-y-2 text-xs"></div>
+        </section>
       </div>
 
       <!-- SUB-VIEW B: HUTANG & PIUTANG MANUAL -->
@@ -443,6 +454,17 @@
             <p class="text-[11px] text-slate-400">Centang lunas saat sudah dibayar/dikembalikan agar arus kas pribadi ikut ter-update.</p>
           </div>
           <div id="debtManualList" class="space-y-2.5"></div>
+        </section>
+
+        <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 space-y-3">
+          <div class="flex justify-between items-center">
+            <div>
+              <h3 class="text-xs font-bold text-slate-800"><i class="fas fa-receipt text-indigo-600 mr-1.5"></i>Riwayat Bayar Hutang &amp; Piutang (Bulan Ini)</h3>
+              <p class="text-[10px] text-slate-400">Pantau pembayaran/penerimaan hutang piutang di bulan terpilih</p>
+            </div>
+            <span id="manualPaidMonthCountBadge" class="text-[10px] bg-indigo-50 text-indigo-700 font-bold px-2 py-0.5 rounded-full">0 Transaksi</span>
+          </div>
+          <div id="manualPaymentHistoryList" class="space-y-2 text-xs"></div>
         </section>
       </div>
     </main>
@@ -1482,6 +1504,145 @@
       `;
     }
 
+
+    function renderDebtPaymentHistory(store, targetMonth, monthPinjol, allDebts) {
+      const onlineHistEl = document.getElementById('onlinePaymentHistoryList');
+      const onlineBadge = document.getElementById('onlinePaidMonthCountBadge');
+      const manualHistEl = document.getElementById('manualPaymentHistoryList');
+      const manualBadge = document.getElementById('manualPaidMonthCountBadge');
+      if (!onlineHistEl || !manualHistEl) return;
+
+      const txs = Array.isArray(store.transactions) ? store.transactions : [];
+      const txMap = new Map(txs.map(t => [String(t.id), t]));
+
+      // A. Riwayat & status angsuran Hutang Online bulan ini
+      const itemsMonth = Array.isArray(monthPinjol) ? monthPinjol : [];
+      const paidPinjolItems = itemsMonth.filter(p => Boolean(p.paid));
+      const unpaidPinjolItems = itemsMonth.filter(p => !p.paid);
+      if (onlineBadge) {
+        onlineBadge.innerText = `${paidPinjolItems.length}/${itemsMonth.length} Lunas`;
+      }
+
+      if (!itemsMonth.length) {
+        onlineHistEl.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-2">Belum ada jadwal angsuran online pada bulan ini.</p>';
+      } else {
+        const paidRows = paidPinjolItems.map(p => {
+          const linkedTx = p.txId ? txMap.get(String(p.txId)) : null;
+          const payDate = linkedTx && linkedTx.date ? String(linkedTx.date).slice(0, 10) : (p.date ? String(p.date).slice(0, 10) : targetMonth);
+          const accName = linkedTx && linkedTx.account ? linkedTx.account : (p.account || 'Tunai');
+          const label = typeof formatAngsuranLabel === 'function' ? formatAngsuranLabel(p) : `Ke-${p.installmentNo || 1}`;
+          return `
+            <div class="flex justify-between items-center bg-emerald-50/70 border border-emerald-200/70 rounded-xl px-3 py-2">
+              <div>
+                <div class="font-bold text-emerald-900">
+                  <i class="fas fa-check-circle text-emerald-600 mr-1"></i>${p.provider || 'Pinjol'} <span class="text-[10px] font-semibold text-emerald-700">(${label})</span>
+                </div>
+                <div class="text-[10px] text-emerald-700">Sudah dibayar • ${payDate} • ${accName}</div>
+              </div>
+              <div class="text-right">
+                <div class="font-black text-emerald-800">${formatRp(p.amount)}</div>
+                <span class="text-[9px] font-bold bg-emerald-600 text-white px-1.5 py-0.5 rounded">SUDAH</span>
+              </div>
+            </div>
+          `;
+        });
+
+        const unpaidRows = unpaidPinjolItems.map(p => {
+          const dueDate = p.date ? String(p.date).slice(0, 10) : targetMonth;
+          const label = typeof formatAngsuranLabel === 'function' ? formatAngsuranLabel(p) : `Ke-${p.installmentNo || 1}`;
+          return `
+            <div class="flex justify-between items-center bg-amber-50/70 border border-amber-200/80 rounded-xl px-3 py-2">
+              <div>
+                <div class="font-bold text-slate-800">
+                  <i class="far fa-clock text-amber-600 mr-1"></i>${p.provider || 'Pinjol'} <span class="text-[10px] font-semibold text-slate-500">(${label})</span>
+                </div>
+                <div class="text-[10px] text-slate-500">Belum dibayar • Jatuh tempo: <strong>${dueDate}</strong></div>
+              </div>
+              <div class="text-right">
+                <div class="font-black text-slate-800">${formatRp(p.amount)}</div>
+                <span class="text-[9px] font-bold bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded">BELUM</span>
+              </div>
+            </div>
+          `;
+        });
+
+        onlineHistEl.innerHTML = [...paidRows, ...unpaidRows].join('');
+      }
+
+      // B. Riwayat transaksi bayar Hutang & Piutang manual bulan ini
+      const manualPaymentsMonth = [];
+      const seenTxIds = new Set();
+
+      (Array.isArray(allDebts) ? allDebts : []).forEach(d => {
+        const kind = d.kind === 'Piutang' ? 'Piutang' : 'Hutang';
+        const isPiutang = kind === 'Piutang';
+        const pays = Array.isArray(d.payments) ? d.payments : [];
+        pays.forEach(pay => {
+          const pDate = pay && pay.date ? String(pay.date).slice(0, 10) : '';
+          if (pDate.slice(0, 7) === targetMonth) {
+            if (pay.id) seenTxIds.add(String(pay.id));
+            manualPaymentsMonth.push({
+              id: pay.id || (d.id + '_' + pDate),
+              date: pDate,
+              kind,
+              isPiutang,
+              person: d.person || '-',
+              account: d.account || 'Tunai',
+              amount: Number(pay.amount) || 0,
+              note: isPiutang ? `Penerimaan piutang dari ${d.person}` : `Pembayaran hutang ke ${d.person}`
+            });
+          }
+        });
+      });
+
+      // Fallback dari transaksi di store jika ada transaksi Hutang/Piutang di bulan terpilih yang belum tercatat di d.payments
+      txs.forEach(t => {
+        const tDate = t && t.date ? String(t.date).slice(0, 10) : '';
+        if (tDate.slice(0, 7) !== targetMonth) return;
+        if (seenTxIds.has(String(t.id))) return;
+        const noteLower = String(t.note || '').toLowerCase();
+        const isDebtTx = t.category === 'Bayar Hutang' || noteLower.includes('hutang') || noteLower.includes('piutang');
+        if (isDebtTx && !isKasbonTransaction(t)) {
+          const isPiutang = t.type === 'Pemasukan' || noteLower.includes('piutang');
+          manualPaymentsMonth.push({
+            id: t.id,
+            date: tDate,
+            kind: isPiutang ? 'Piutang' : 'Hutang',
+            isPiutang,
+            person: t.note || t.category,
+            account: t.account || 'Tunai',
+            amount: Number(t.amount) || 0,
+            note: t.note || t.category
+          });
+        }
+      });
+
+      manualPaymentsMonth.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      if (manualBadge) {
+        manualBadge.innerText = `${manualPaymentsMonth.length} Transaksi`;
+      }
+
+      if (!manualPaymentsMonth.length) {
+        manualHistEl.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-2">Belum ada transaksi bayar hutang atau piutang pada bulan ini.</p>';
+      } else {
+        manualHistEl.innerHTML = manualPaymentsMonth.map(m => `
+          <div class="flex justify-between items-center bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2">
+            <div>
+              <div class="font-bold text-slate-800">
+                <span class="text-[10px] px-1.5 py-0.5 rounded font-bold mr-1 ${m.isPiutang ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${m.kind}</span>
+                ${m.person}
+              </div>
+              <div class="text-[10px] text-slate-500">Sudah tercatat • ${m.date} • ${m.account}</div>
+            </div>
+            <div class="text-right">
+              <div class="font-black ${m.isPiutang ? 'text-emerald-700' : 'text-rose-700'}">${m.isPiutang ? '+' : '-'} ${formatRp(m.amount)}</div>
+              <span class="text-[9px] font-bold bg-emerald-600 text-white px-1.5 py-0.5 rounded">SUDAH</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
     function renderLocalState() {
       if (!activeUser) return;
       const store = getLocalStore();
@@ -1590,6 +1751,7 @@
 
       renderPinjolSection(sum.monthPinjol);
       renderManualDebtsSection(sum.allDebts);
+      renderDebtPaymentHistory(store, month, sum.monthPinjol, sum.allDebts);
     }
 
     function renderKasbonPeriodsSection(activeAdvances) {
