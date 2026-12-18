@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dompetqu-cache-v18-online';
+const CACHE_NAME = 'dompetqu-cache-v18-fix2';
 
 self.addEventListener('install', event => {
   self.skipWaiting();

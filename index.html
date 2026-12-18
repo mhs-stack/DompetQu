@@ -2632,14 +2632,11 @@
     function promptPaymentAccount(defaultAccount, labelContext) {
       const accounts = getNonKasbonAccounts();
       const idxDefault = Math.max(0, accounts.indexOf(defaultAccount || 'Tunai'));
-      const listText = accounts.map((acc, idx) => `${idx + 1}. ${acc}`).join('
-');
-      const choice = prompt(
-        `Pilih metode / akun pembayaran untuk ${labelContext} (bawaan: ${accounts[idxDefault]}):
+      const listText = accounts.map((acc, idx) => `${idx + 1}. ${acc}`).join('\n');
+      const choice = prompt(`Pilih metode / akun pembayaran untuk ${labelContext} (bawaan: ${accounts[idxDefault]}):
 ${listText}
 
-Ketik nomor (1-${accounts.length}) atau nama akun, lalu tekan OK:`
-      );
+Ketik nomor (1-${accounts.length}) atau nama akun, lalu tekan OK:`);
       if (choice === null) return null;
       const trimmed = choice.trim();
       if (!trimmed) return accounts[idxDefault];
