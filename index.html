@@ -1160,9 +1160,21 @@
     }
 
     async function hashPassword(plain) {
-      const enc = new TextEncoder().encode(plain);
-      const buf = await crypto.subtle.digest('SHA-256', enc);
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      try {
+        if (window.crypto && window.crypto.subtle) {
+          const enc = new TextEncoder().encode(plain);
+          const buf = await crypto.subtle.digest('SHA-256', enc);
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (_) {}
+      // Fallback deterministik jika crypto.subtle tidak tersedia
+      let h = 2166136261;
+      const s = String(plain || '');
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return 'fb_' + (h >>> 0).toString(16);
     }
 
     async function handleLogin(e) {
@@ -1171,21 +1183,44 @@
       const password = document.getElementById('loginPassword').value;
       if (!username || !password) return;
 
-      const pwHash = await hashPassword(password);
-      const users = JSON.parse(localStorage.getItem(CREDS_KEY) || '{}');
-
-      if (!users[username]) {
-        users[username] = pwHash;
-        localStorage.setItem(CREDS_KEY, JSON.stringify(users));
-      } else if (users[username] !== pwHash) {
-        alert('Password tidak cocok untuk akun ' + username + ' di perangkat ini.');
-        return;
+      const submitBtn = e.target ? e.target.querySelector('button[type="submit"]') : null;
+      const prevBtnText = submitBtn ? submitBtn.innerText : 'Masuk Aplikasi';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'Memproses...';
       }
 
-      activeUser = username;
-      localStorage.setItem(SESSION_KEY, activeUser);
-      document.getElementById('loginPassword').value = '';
-      showApp();
+      try {
+        const pwHash = await hashPassword(password);
+        let users = {};
+        try {
+          users = JSON.parse(localStorage.getItem(CREDS_KEY) || '{}') || {};
+        } catch (_) {
+          users = {};
+        }
+
+        if (!users[username]) {
+          users[username] = pwHash;
+          try { localStorage.setItem(CREDS_KEY, JSON.stringify(users)); } catch (_) {}
+        } else if (users[username] !== pwHash) {
+          alert('Password tidak cocok untuk akun ' + username + ' di perangkat ini.');
+          return;
+        }
+
+        activeUser = username;
+        try { localStorage.setItem(SESSION_KEY, activeUser); } catch (_) {}
+        document.getElementById('loginPassword').value = '';
+        showApp();
+      } catch (err) {
+        console.error('Login error:', err);
+        activeUser = username;
+        showApp();
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerText = prevBtnText;
+        }
+      }
     }
 
     function logout() {
@@ -1197,16 +1232,21 @@
     }
 
     function showApp() {
-      document.getElementById('loginScreen').classList.add('hidden');
-      document.getElementById('appScreen').classList.remove('hidden');
-      document.getElementById('activeUserDisplay').innerText = 'Akun: ' + activeUser;
-      document.getElementById('waTargetDisplay').innerText = getWaPhone();
-      if ('Notification' in window && Notification.permission === 'default') {
-        Notification.requestPermission().catch(() => {});
-      }
-      updateNetworkBadge();
-      renderLocalState();
-      refreshAll(true);
+      const loginEl = document.getElementById('loginScreen');
+      const appEl = document.getElementById('appScreen');
+      if (loginEl) loginEl.classList.add('hidden');
+      if (appEl) appEl.classList.remove('hidden');
+
+      try { document.getElementById('activeUserDisplay').innerText = 'Akun: ' + activeUser; } catch (_) {}
+      try { document.getElementById('waTargetDisplay').innerText = getWaPhone(); } catch (_) {}
+      try {
+        if ('Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission().catch(() => {});
+        }
+      } catch (_) {}
+      try { updateNetworkBadge(); } catch (_) {}
+      try { renderLocalState(); } catch (err) { console.warn('renderLocalState error:', err); }
+      try { refreshAll(true); } catch (err) { console.warn('refreshAll error:', err); }
     }
 
     function storageKeyFor(user, suffix) {
@@ -1633,6 +1673,7 @@
         `;
       }).join('');
 
+      if (typeof Chart === 'undefined') return;
       if (expenseChartInstance) expenseChartInstance.destroy();
       expenseChartInstance = new Chart(canvas.getContext('2d'), {
         type: 'pie',
