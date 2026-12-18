@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DompetQu v9 — Pribadi, Kasbon 7 Hari, Tabungan &amp; Hutang Piutang</title>
+  <title>DompetQu v18 — Sinkron Cepat (Online-First)</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b1536">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -15,7 +15,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-16">
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-16" style="overscroll-behavior-y: none;">
 
   <!-- Layar Login -->
   <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
@@ -66,7 +66,7 @@
                 Online
               </span>
               <!-- Indikator status sinkronisasi: hijau bila sudah tersinkron, kuning/merah bila belum tersinkron -->
-              <span id="syncStatusIndicator" title="Status Sinkronisasi" class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              <span id="syncStatusIndicator" title="Status Sinkronisasi Server Google Sheets" class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                 <i id="syncStatusIcon" class="fas fa-check-circle text-emerald-400"></i>
                 <span id="syncStatusText">Tersinkron</span>
               </span>
@@ -296,10 +296,40 @@
         <div id="pribadiSavingsPreview" class="space-y-2"></div>
       </div>
 
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4">
-        <div class="flex justify-between items-center mb-3">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 space-y-3">
+        <div class="flex justify-between items-center">
           <h2 class="text-sm font-bold text-slate-700">Riwayat Transaksi Pribadi</h2>
           <span class="text-[10px] text-slate-400">Item kembar otomatis digabung</span>
+        </div>
+        <div class="space-y-2">
+          <div class="relative flex items-center">
+            <i class="fas fa-search text-slate-400 text-xs absolute left-3"></i>
+            <input type="text" id="pribadiSearchQuery" oninput="renderLocalState()" placeholder="Cari nama/keterangan, kategori, akun, atau tanggal (YYYY-MM-DD)..."
+              class="w-full border border-slate-200 rounded-xl pl-8 pr-8 py-2 text-xs outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/70">
+            <button type="button" onclick="clearSearchInput('pribadiSearchQuery')" class="absolute right-2.5 text-slate-400 hover:text-slate-600 text-xs" title="Reset pencarian">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="date" id="pribadiSearchDate" onchange="renderLocalState()" title="Filter tanggal spesifik"
+              class="border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-600 bg-white outline-none">
+            <select id="pribadiSearchCategory" onchange="renderLocalState()"
+              class="border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-600 bg-white outline-none">
+              <option value="">Semua Kategori</option>
+              <option value="Gaji Utama">Gaji Utama</option>
+              <option value="Pendapatan Lain-lain">Pendapatan Lain-lain</option>
+              <option value="Bonus">Bonus</option>
+              <option value="Makan & Minum">Makan & Minum</option>
+              <option value="Transport/Bensin">Transport/Bensin</option>
+              <option value="Tagihan & Kuota">Tagihan & Kuota</option>
+              <option value="Cicilan / Pinjol">Cicilan / Pinjol</option>
+              <option value="Kebutuhan Rumah">Kebutuhan Rumah</option>
+              <option value="Hiburan">Hiburan</option>
+              <option value="Bayar Hutang">Bayar Hutang</option>
+              <option value="Tabungan">Tabungan</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
         </div>
         <div id="pribadiTxList" class="space-y-3 divide-y divide-slate-100"></div>
       </div>
@@ -344,8 +374,34 @@
         <div id="kasbonCategorySummary" class="space-y-1.5 text-xs"></div>
       </div>
 
-      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4">
-        <h2 class="text-sm font-bold text-slate-700 mb-3">Riwayat Dana &amp; Pemakaian Kasbon</h2>
+      <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 space-y-3">
+        <h2 class="text-sm font-bold text-slate-700">Riwayat Dana &amp; Pemakaian Kasbon</h2>
+        <div class="space-y-2">
+          <div class="relative flex items-center">
+            <i class="fas fa-search text-slate-400 text-xs absolute left-3"></i>
+            <input type="text" id="kasbonSearchQuery" oninput="renderLocalState()" placeholder="Cari pos operasional, keterangan, atau tanggal..."
+              class="w-full border border-slate-200 rounded-xl pl-8 pr-8 py-2 text-xs outline-none focus:ring-2 focus:ring-amber-500 bg-slate-50/70">
+            <button type="button" onclick="clearSearchInput('kasbonSearchQuery')" class="absolute right-2.5 text-slate-400 hover:text-slate-600 text-xs" title="Reset pencarian">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="date" id="kasbonSearchDate" onchange="renderLocalState()" title="Filter tanggal kasbon"
+              class="border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-600 bg-white outline-none">
+            <select id="kasbonSearchPos" onchange="renderLocalState()"
+              class="border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-600 bg-white outline-none">
+              <option value="">Semua Pos Kasbon</option>
+              <option value="WiFi & Internet">WiFi & Internet</option>
+              <option value="Pulsa & Paket Data">Pulsa & Paket Data</option>
+              <option value="Token Listrik">Token Listrik</option>
+              <option value="Bensin / Transport">Bensin / Transport</option>
+              <option value="Top Up Meta Ads">Top Up Meta Ads</option>
+              <option value="Ongkir / Grab Customer">Ongkir / Grab Customer</option>
+              <option value="ATK & Perlengkapan">ATK & Perlengkapan</option>
+              <option value="Dana Kasbon Diterima">Dana Kasbon Diterima</option>
+            </select>
+          </div>
+        </div>
         <div id="kasbonTxList" class="space-y-3 divide-y divide-slate-100"></div>
       </div>
     </main>
@@ -451,7 +507,27 @@
         <section class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 space-y-3">
           <div>
             <h2 class="text-sm font-bold text-slate-800">Daftar Hutang &amp; Piutang</h2>
-            <p class="text-[11px] text-slate-400">Centang lunas saat sudah dibayar/dikembalikan agar arus kas pribadi ikut ter-update.</p>
+            <p class="text-[11px] text-slate-400">Saat mencatat Piutang, saldo akun sumber langsung terpotong sebagai uang keluar; saat dibayar, pilih akun penerima pembayaran.</p>
+          </div>
+          <div class="space-y-2">
+            <div class="relative flex items-center">
+              <i class="fas fa-search text-slate-400 text-xs absolute left-3"></i>
+              <input type="text" id="debtSearchQuery" oninput="renderLocalState()" placeholder="Cari nama orang, keterangan, akun, atau tanggal..."
+                class="w-full border border-slate-200 rounded-xl pl-8 pr-8 py-2 text-xs outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50/70">
+              <button type="button" onclick="clearSearchInput('debtSearchQuery')" class="absolute right-2.5 text-slate-400 hover:text-slate-600 text-xs" title="Reset pencarian">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="date" id="debtSearchDate" onchange="renderLocalState()" title="Filter tanggal catat/tempo"
+                class="border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-600 bg-white outline-none">
+              <select id="debtSearchKind" onchange="renderLocalState()"
+                class="border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-600 bg-white outline-none">
+                <option value="">Semua (Hutang & Piutang)</option>
+                <option value="Piutang">Piutang Saja</option>
+                <option value="Hutang">Hutang Saja</option>
+              </select>
+            </div>
           </div>
           <div id="debtManualList" class="space-y-2.5"></div>
         </section>
@@ -485,8 +561,8 @@
 
         <div>
           <label class="text-xs font-semibold text-slate-600">Nominal (Rp)</label>
-          <input type="number" id="txAmount" min="1" step="any" required placeholder="0"
-            class="w-full border rounded-lg p-2.5 text-lg font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+          <input type="text" inputmode="numeric" id="txAmount" required placeholder="0"
+            class="money-input w-full border rounded-lg p-2.5 text-lg font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
         </div>
 
         <div>
@@ -540,8 +616,8 @@
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="text-xs font-semibold text-slate-600">Nominal Dana Diterima (Rp)</label>
-            <input type="number" id="advAmount" min="1" step="any" required placeholder="0"
-              class="w-full border rounded-lg p-2 text-sm font-semibold outline-none">
+            <input type="text" inputmode="numeric" id="advAmount" required placeholder="0"
+              class="money-input w-full border rounded-lg p-2 text-sm font-semibold outline-none">
           </div>
           <div>
             <label class="text-xs font-semibold text-slate-600">Diterima ke Akun</label>
@@ -590,8 +666,8 @@
 
         <div>
           <label class="text-xs font-semibold text-slate-600">Nominal Pemakaian (Rp)</label>
-          <input type="number" id="kbAmount" min="1" step="any" required placeholder="0"
-            class="w-full border rounded-lg p-2.5 text-lg font-semibold outline-none focus:ring-2 focus:ring-amber-500">
+          <input type="text" inputmode="numeric" id="kbAmount" required placeholder="0"
+            class="money-input w-full border rounded-lg p-2.5 text-lg font-semibold outline-none focus:ring-2 focus:ring-amber-500">
         </div>
 
         <div>
@@ -637,13 +713,13 @@
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="text-xs font-semibold text-slate-600">Target Tabungan (Rp)</label>
-            <input type="number" id="savTarget" min="0" step="any" placeholder="0"
-              class="w-full border rounded-lg p-2 text-sm outline-none">
+            <input type="text" inputmode="numeric" id="savTarget" placeholder="0"
+              class="money-input w-full border rounded-lg p-2 text-sm outline-none">
           </div>
           <div>
             <label class="text-xs font-semibold text-slate-600">Saldo Awal (Rp)</label>
-            <input type="number" id="savInitial" min="0" step="any" value="0"
-              class="w-full border rounded-lg p-2 text-sm outline-none">
+            <input type="text" inputmode="numeric" id="savInitial" value="0"
+              class="money-input w-full border rounded-lg p-2 text-sm outline-none">
           </div>
         </div>
 
@@ -693,11 +769,11 @@
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="text-xs font-semibold text-slate-600">Nominal (Rp)</label>
-            <input type="number" id="debtAmount" min="1" step="any" required placeholder="0"
-              class="w-full border rounded-lg p-2 text-sm font-semibold outline-none">
+            <input type="text" inputmode="numeric" id="debtAmount" required placeholder="0"
+              class="money-input w-full border rounded-lg p-2 text-sm font-semibold outline-none">
           </div>
           <div>
-            <label class="text-xs font-semibold text-slate-600">Akun Saat Lunas</label>
+            <label id="debtAccountLabel" class="text-xs font-semibold text-slate-600">Akun Sumber Dana / Pembayaran</label>
             <select id="debtAccount" required class="w-full border rounded-lg p-2 text-sm bg-white outline-none"></select>
           </div>
         </div>
@@ -761,7 +837,7 @@
           </div>
           <div>
             <label class="text-xs font-semibold text-slate-600">Nominal / Bulan (Rp)</label>
-            <input type="number" id="schedAmount" min="0" step="any" required placeholder="0" class="w-full border rounded-lg p-2 text-sm font-semibold outline-none">
+            <input type="text" inputmode="numeric" id="schedAmount" required placeholder="0" class="money-input w-full border rounded-lg p-2 text-sm font-semibold outline-none">
           </div>
         </div>
 
@@ -849,8 +925,8 @@
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="text-xs font-semibold text-slate-600">Nominal (Rp)</label>
-            <input type="number" id="editPinjolAmount" min="0" step="any" required placeholder="0"
-              class="w-full border rounded-lg p-2 text-sm font-semibold outline-none">
+            <input type="text" inputmode="numeric" id="editPinjolAmount" required placeholder="0"
+              class="money-input w-full border rounded-lg p-2 text-sm font-semibold outline-none">
           </div>
           <div>
             <label class="text-xs font-semibold text-slate-600">Potong Saldo Akun</label>
@@ -937,6 +1013,51 @@
     document.getElementById('kbDate').value = todayStr;
     document.getElementById('debtDate').value = todayStr;
     document.getElementById('monthFilter').value = new Date().toISOString().slice(0, 7);
+
+    // -------------------------------------------------------------------------
+    // FORMAT ANGKA AKUNTANSI SAAT MENGETIK (PEMISAH KOMA: 10000 -> 10,000)
+    // -------------------------------------------------------------------------
+    function parseAccountingNumber(val) {
+      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+      const cleaned = String(val || '').replace(/[^0-9.-]/g, '');
+      const num = Number(cleaned);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    function formatAccountingNumber(val) {
+      const rawStr = String(val ?? '');
+      const digitsOnly = rawStr.replace(/[^0-9]/g, '');
+      if (!digitsOnly) return '';
+      const normalized = digitsOnly.replace(/^0+(?=\d)/, '');
+      return normalized.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    function setMoneyInputValue(inputEl, numVal) {
+      if (!inputEl) return;
+      const n = Number(numVal) || 0;
+      inputEl.value = n > 0 ? formatAccountingNumber(n) : '';
+    }
+
+    function attachMoneyInputFormatting(root = document) {
+      root.querySelectorAll('input.money-input').forEach(el => {
+        if (el.dataset.moneyBound === '1') return;
+        el.dataset.moneyBound = '1';
+        if (el.value) {
+          el.value = formatAccountingNumber(el.value);
+        }
+        el.addEventListener('input', () => {
+          const formatted = formatAccountingNumber(el.value);
+          if (el.value !== formatted) {
+            el.value = formatted;
+          }
+        });
+        el.addEventListener('blur', () => {
+          if (el.value.trim() !== '') {
+            el.value = formatAccountingNumber(el.value);
+          }
+        });
+      });
+    }
 
     function formatRp(num) {
       return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
@@ -1117,6 +1238,24 @@
       return (master.accounts || ['Tunai', 'Bank CIMB', 'E-Wallet']).filter(a => a !== 'Kasbon / Talangan Kantor');
     }
 
+    function parseStoreCandidate(rawStr, defaults) {
+      if (!rawStr) return null;
+      const obj = JSON.parse(rawStr);
+      if (!obj || typeof obj !== 'object') return null;
+      return {
+        ...defaults,
+        ...obj,
+        transactions: Array.isArray(obj.transactions) ? obj.transactions : [],
+        pinjol: Array.isArray(obj.pinjol) ? obj.pinjol : [],
+        deletedPinjolIds: Array.isArray(obj.deletedPinjolIds) ? obj.deletedPinjolIds : [],
+        debts: Array.isArray(obj.debts) ? obj.debts : [],
+        savings: Array.isArray(obj.savings) ? obj.savings : [],
+        kasbonAdvances: Array.isArray(obj.kasbonAdvances) ? obj.kasbonAdvances : [],
+        pendingAdds: Array.isArray(obj.pendingAdds) ? obj.pendingAdds : [],
+        pendingDeletes: Array.isArray(obj.pendingDeletes) ? obj.pendingDeletes : []
+      };
+    }
+
     function getLocalStore() {
       const defaults = {
         transactions: [],
@@ -1134,30 +1273,106 @@
         lastSync: ''
       };
       try {
-        const raw = localStorage.getItem(storageKey('store_v1'));
-        const parsed = raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
+        const primary = parseStoreCandidate(localStorage.getItem(storageKey('store_v1')), defaults);
+        const backup = parseStoreCandidate(localStorage.getItem(storageKey('store_backup_v1')), defaults);
+
+        let parsed = primary || backup || { ...defaults };
+        if (primary && backup) {
+          const pScore = (primary.pinjol ? primary.pinjol.length : 0) + (primary.transactions ? primary.transactions.length : 0);
+          const bScore = (backup.pinjol ? backup.pinjol.length : 0) + (backup.transactions ? backup.transactions.length : 0);
+          if (pScore === 0 && bScore > 0) {
+            parsed = {
+              ...backup,
+              pendingAdds: Array.from(new Map([...(backup.pendingAdds || []), ...(primary.pendingAdds || [])].map(x => [x.id, x])).values()),
+              pendingDeletes: Array.from(new Set([...(backup.pendingDeletes || []), ...(primary.pendingDeletes || [])])),
+              pinjolDirty: primary.pinjolDirty || backup.pinjolDirty,
+              debtsDirty: primary.debtsDirty || backup.debtsDirty,
+              savingsDirty: primary.savingsDirty || backup.savingsDirty,
+              kasbonAdvancesDirty: primary.kasbonAdvancesDirty || backup.kasbonAdvancesDirty
+            };
+          } else {
+            // Gabungkan pinjol & transaksi dari backup jika ada item yang tidak ada di primary dan belum dihapus
+            const delSet = new Set([...(primary.deletedPinjolIds || []), ...(backup.deletedPinjolIds || [])]);
+            const pMap = new Map((primary.pinjol || []).map(x => [String(x.id), x]));
+            (backup.pinjol || []).forEach(bItem => {
+              if (bItem && bItem.id && !delSet.has(String(bItem.id)) && !pMap.has(String(bItem.id))) {
+                pMap.set(String(bItem.id), bItem);
+              }
+            });
+            parsed.pinjol = Array.from(pMap.values());
+          }
+        }
+
+        // Pulihkan juga pinjol dari vault jika masih ada
+        try {
+          const rawVault = localStorage.getItem(storageKey('pinjol_vault_v1'));
+          if (rawVault) {
+            const vObj = JSON.parse(rawVault);
+            const vDel = new Set([...(parsed.deletedPinjolIds || []), ...((vObj && vObj.deletedIds) || [])]);
+            const map = new Map((parsed.pinjol || []).map(x => [String(x.id), x]));
+            ((vObj && vObj.items) || []).forEach(vItem => {
+              if (vItem && vItem.id && !vDel.has(String(vItem.id)) && !map.has(String(vItem.id))) {
+                map.set(String(vItem.id), vItem);
+              }
+            });
+            parsed.pinjol = Array.from(map.values());
+            parsed.deletedPinjolIds = Array.from(vDel);
+          }
+        } catch (_) {}
+
         parsed.pinjol = (parsed.pinjol || []).map(item => ({
           ...item,
           installmentNo: Number(item.installmentNo) || 1,
           totalTenor: Number(item.totalTenor) || 1
         }));
-        parsed.debts = Array.isArray(parsed.debts) ? parsed.debts : [];
-        parsed.savings = Array.isArray(parsed.savings) ? parsed.savings : [];
-        parsed.kasbonAdvances = Array.isArray(parsed.kasbonAdvances) ? parsed.kasbonAdvances : [];
         return parsed;
       } catch (_) {
         return defaults;
       }
     }
 
+    function countDirtyStore(store) {
+      if (!store) return 0;
+      return (store.pendingAdds ? store.pendingAdds.length : 0)
+        + (store.pendingDeletes ? store.pendingDeletes.length : 0)
+        + (store.pinjolDirty ? 1 : 0)
+        + (store.debtsDirty ? 1 : 0)
+        + (store.savingsDirty ? 1 : 0)
+        + (store.kasbonAdvancesDirty ? 1 : 0);
+    }
+
     function saveLocalStore(store) {
-      localStorage.setItem(storageKey('store_v1'), JSON.stringify(store));
+      const serialized = JSON.stringify(store);
+      localStorage.setItem(storageKey('store_v1'), serialized);
       try {
+        localStorage.setItem(storageKey('store_backup_v1'), serialized);
         if (Array.isArray(store.pinjol)) {
           localStorage.setItem(storageKey('pinjol_vault_v1'), JSON.stringify({
             items: store.pinjol,
             deletedIds: store.deletedPinjolIds || []
           }));
+        }
+      } catch (_) {}
+    }
+
+    function flushDirtyKeepalive() {
+      if (!activeUser || !navigator.onLine || !isApiConfigured()) return;
+      const store = getLocalStore();
+      if (countDirtyStore(store) <= 0) return;
+      try {
+        const payload = JSON.stringify({
+          action: 'syncBatch',
+          username: activeUser,
+          pendingAdds: store.pendingAdds || [],
+          pendingDeletes: store.pendingDeletes || [],
+          pinjolItems: store.pinjolDirty ? (store.pinjol || []) : null,
+          debtsItems: store.debtsDirty ? (store.debts || []) : null,
+          savingsItems: store.savingsDirty ? (store.savings || []) : null,
+          kasbonAdvances: store.kasbonAdvancesDirty ? (store.kasbonAdvances || []) : null
+        });
+        if (navigator.sendBeacon) {
+          const blob = new Blob([payload], { type: 'text/plain;charset=utf-8' });
+          navigator.sendBeacon(API_URL, blob);
         }
       } catch (_) {}
     }
@@ -1174,6 +1389,27 @@
       } else {
         badge.className = 'text-[10px] px-2 py-0.5 rounded-full font-semibold bg-amber-600 text-white';
         badge.innerHTML = '<i class="fas fa-plane mr-1"></i>Offline';
+      }
+    }
+
+
+    function setSyncingVisual(state, textOverride) {
+      const wrap = document.getElementById('syncStatusIndicator');
+      const icon = document.getElementById('syncStatusIcon');
+      const txt = document.getElementById('syncStatusText');
+      if (!wrap || !icon || !txt) return;
+      if (state === 'syncing') {
+        wrap.className = 'inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-sky-500/20 text-sky-200 border border-sky-400/50';
+        icon.className = 'fas fa-sync-alt fa-spin text-sky-300';
+        txt.innerText = textOverride || 'Menyinkronkan...';
+      } else if (state === 'error') {
+        wrap.className = 'inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-rose-500/20 text-rose-200 border border-rose-400/50';
+        icon.className = 'fas fa-exclamation-triangle text-rose-300';
+        txt.innerText = textOverride || 'Gagal Sync';
+      } else {
+        wrap.className = 'inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        icon.className = 'fas fa-check-circle text-emerald-400';
+        txt.innerText = textOverride || 'Tersinkron';
       }
     }
 
@@ -1258,21 +1494,29 @@
           if (txMonth === targetMonth) {
             kasbonTxsRaw.push({ ...tx, date: formattedDate, amount });
           }
-        } else if (txMonth === targetMonth) {
-          if (type === 'Pemasukan') {
-            totalIncome += amount;
-            perAccount[account] = (perAccount[account] || 0) + amount;
-            if (category === 'Pendapatan Lain-lain') sideIncomeCount++;
-          } else if (type === 'Pengeluaran') {
-            perAccount[account] = (perAccount[account] || 0) - amount;
-            if (category === 'Tabungan') {
-              totalSavingsAllocated += amount;
-            } else {
-              totalExpense += amount;
-              expenseByCat[category] = (expenseByCat[category] || 0) + amount;
+        } else {
+          // Saldo akun dihitung akumulatif s/d akhir bulan terpilih agar saldo bank/e-wallet/tunai akurat walaupun piutang/pencairan terjadi di bulan sebelumnya
+          if (txMonth <= targetMonth) {
+            if (type === 'Pemasukan') {
+              perAccount[account] = (perAccount[account] || 0) + amount;
+            } else if (type === 'Pengeluaran') {
+              perAccount[account] = (perAccount[account] || 0) - amount;
             }
           }
-          pribadiTxsRaw.push({ ...tx, date: formattedDate, amount });
+          if (txMonth === targetMonth) {
+            if (type === 'Pemasukan') {
+              totalIncome += amount;
+              if (category === 'Pendapatan Lain-lain') sideIncomeCount++;
+            } else if (type === 'Pengeluaran') {
+              if (category === 'Tabungan') {
+                totalSavingsAllocated += amount;
+              } else {
+                totalExpense += amount;
+                expenseByCat[category] = (expenseByCat[category] || 0) + amount;
+              }
+            }
+            pribadiTxsRaw.push({ ...tx, date: formattedDate, amount });
+          }
         }
       }
 
@@ -1710,9 +1954,21 @@
       document.getElementById('accountBalancesRow').innerHTML = accCardsHtml;
 
       renderPribadiSavingsPreview(sum.savings);
-      document.getElementById('pribadiTxList').innerHTML = sum.pribadiTxs.length
-        ? sum.pribadiTxs.map(renderTxRowHtml).join('')
-        : '<p class="text-center text-xs text-slate-400 py-4">Belum ada transaksi pribadi bulan ini.</p>';
+      const pQuery = (document.getElementById('pribadiSearchQuery')?.value || '').trim().toLowerCase();
+      const pDate = document.getElementById('pribadiSearchDate')?.value || '';
+      const pCat = document.getElementById('pribadiSearchCategory')?.value || '';
+      const filteredPribadi = sum.pribadiTxs.filter(tx => {
+        if (pDate && String(tx.date || '').slice(0, 10) !== pDate) return false;
+        if (pCat && String(tx.category || '') !== pCat) return false;
+        if (pQuery) {
+          const hay = [tx.date, tx.category, tx.account, tx.note, tx.type, tx.amount].join(' ').toLowerCase();
+          if (!hay.includes(pQuery)) return false;
+        }
+        return true;
+      });
+      document.getElementById('pribadiTxList').innerHTML = filteredPribadi.length
+        ? filteredPribadi.map(renderTxRowHtml).join('')
+        : `<p class="text-center text-xs text-slate-400 py-4">${(pQuery || pDate || pCat) ? 'Tidak ada transaksi pribadi yang cocok dengan pencarian.' : 'Belum ada transaksi pribadi bulan ini.'}</p>`;
 
       // 3. KASBON (7 HARI)
       document.getElementById('pendingKasbon').innerText = formatRp(sum.kasbonRemaining);
@@ -1728,9 +1984,24 @@
           `).join('')
         : '<p class="text-slate-400 text-[11px]">Belum ada pemakaian operasional bulan ini.</p>';
 
-      document.getElementById('kasbonTxList').innerHTML = sum.kasbonTxs.length
-        ? sum.kasbonTxs.map(renderTxRowHtml).join('')
-        : '<p class="text-center text-xs text-slate-400 py-4">Belum ada catatan dana/pemakaian kasbon bulan ini.</p>';
+      const kQuery = (document.getElementById('kasbonSearchQuery')?.value || '').trim().toLowerCase();
+      const kDate = document.getElementById('kasbonSearchDate')?.value || '';
+      const kPos = document.getElementById('kasbonSearchPos')?.value || '';
+      const filteredKasbon = sum.kasbonTxs.filter(tx => {
+        if (kDate && String(tx.date || '').slice(0, 10) !== kDate) return false;
+        if (kPos) {
+          const hayPos = `${tx.category || ''} ${tx.note || ''}`;
+          if (!hayPos.toLowerCase().includes(kPos.toLowerCase())) return false;
+        }
+        if (kQuery) {
+          const hay = [tx.date, tx.category, tx.account, tx.note, tx.type, tx.amount].join(' ').toLowerCase();
+          if (!hay.includes(kQuery)) return false;
+        }
+        return true;
+      });
+      document.getElementById('kasbonTxList').innerHTML = filteredKasbon.length
+        ? filteredKasbon.map(renderTxRowHtml).join('')
+        : `<p class="text-center text-xs text-slate-400 py-4">${(kQuery || kDate || kPos) ? 'Tidak ada catatan kasbon yang cocok dengan pencarian.' : 'Belum ada catatan dana/pemakaian kasbon bulan ini.'}</p>`;
 
       // 4. TABUNGAN
       document.getElementById('totalSavingsBalance').innerText = formatRp(sum.totalSavings);
@@ -1913,7 +2184,8 @@
       if (!activeUser) return;
 
       const type = document.getElementById('txType').value;
-      const amount = Number(document.getElementById('txAmount').value);
+      const amount = parseAccountingNumber(document.getElementById('txAmount').value);
+      if (!amount || amount <= 0) { alert('Masukkan nominal yang valid.'); return; }
       const category = document.getElementById('txCategory').value;
       const account = document.getElementById('txAccount').value;
       const date = document.getElementById('txDate').value || new Date().toISOString().split('T')[0];
@@ -1972,7 +2244,7 @@
 
       closeForm();
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
 
       btn.disabled = false;
       btn.innerText = 'Simpan Transaksi Pribadi';
@@ -2006,7 +2278,7 @@
       e.preventDefault();
       if (!activeUser) return;
       const title = document.getElementById('advTitle').value.trim();
-      const amount = Number(document.getElementById('advAmount').value) || 0;
+      const amount = parseAccountingNumber(document.getElementById('advAmount').value) || 0;
       const account = document.getElementById('advAccount').value;
       const startDate = document.getElementById('advStartDate').value || todayStr;
       const dueDate = addDaysToDateStr(startDate, 7);
@@ -2045,7 +2317,7 @@
       closeKasbonAdvanceModal();
       switchPage('kasbon');
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
     }
 
     function openKasbonForm() {
@@ -2074,7 +2346,7 @@
       e.preventDefault();
       if (!activeUser) return;
       const advId = document.getElementById('kbAdvanceId').value;
-      const amount = Number(document.getElementById('kbAmount').value) || 0;
+      const amount = parseAccountingNumber(document.getElementById('kbAmount').value) || 0;
       const subPos = document.getElementById('kbSubCategory').value;
       const date = document.getElementById('kbDate').value || todayStr;
       const rawNote = document.getElementById('kbNote').value.trim();
@@ -2105,7 +2377,7 @@
 
       closeKasbonModal();
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
     }
 
     async function markKasbonReported(advId) {
@@ -2117,7 +2389,7 @@
       store.kasbonAdvancesDirty = true;
       saveLocalStore(store);
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
     }
 
     // -------------------------------------------------------------------------
@@ -2141,8 +2413,8 @@
       e.preventDefault();
       if (!activeUser) return;
       const name = document.getElementById('savName').value.trim();
-      const target = Number(document.getElementById('savTarget').value) || 0;
-      const saved = Number(document.getElementById('savInitial').value) || 0;
+      const target = parseAccountingNumber(document.getElementById('savTarget').value) || 0;
+      const saved = parseAccountingNumber(document.getElementById('savInitial').value) || 0;
       const account = document.getElementById('savAccount').value;
       const note = document.getElementById('savNote').value.trim();
 
@@ -2178,7 +2450,7 @@
       closeSavingModal();
       switchPage('tabungan');
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
     }
 
     async function adjustSaving(goalId, actionKind) {
@@ -2190,7 +2462,7 @@
         ? `Nominal setor ke "${goal.name}" (Rp):`
         : `Nominal tarik dari "${goal.name}" (Rp) [Saldo saat ini: ${formatRp(goal.saved)}]:`;
       const input = prompt(promptText);
-      const amt = Number(input);
+      const amt = parseAccountingNumber(input);
       if (!amt || amt <= 0) return;
 
       if (actionKind === 'tarik' && amt > (Number(goal.saved) || 0)) {
@@ -2219,7 +2491,7 @@
       store.pendingAdds.push(tx);
       saveLocalStore(store);
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
     }
 
     async function deleteSavingGoal(goalId) {
@@ -2229,7 +2501,7 @@
       store.savingsDirty = true;
       saveLocalStore(store);
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
     }
 
     // -------------------------------------------------------------------------
@@ -2310,15 +2582,60 @@
       }).join('');
     }
 
+    function clearSearchInput(inputId) {
+      const el = document.getElementById(inputId);
+      if (el) el.value = '';
+      renderLocalState();
+    }
+
+    function promptPaymentAccount(defaultAccount, labelContext) {
+      const accounts = getNonKasbonAccounts();
+      const idxDefault = Math.max(0, accounts.indexOf(defaultAccount || 'Tunai'));
+      const listText = accounts.map((acc, idx) => `${idx + 1}. ${acc}`).join('
+');
+      const choice = prompt(
+        `Pilih metode / akun pembayaran untuk ${labelContext} (bawaan: ${accounts[idxDefault]}):
+${listText}
+
+Ketik nomor (1-${accounts.length}) atau nama akun, lalu tekan OK:`
+      );
+      if (choice === null) return null;
+      const trimmed = choice.trim();
+      if (!trimmed) return accounts[idxDefault];
+      const num = Number(trimmed);
+      if (num >= 1 && num <= accounts.length) return accounts[num - 1];
+      const matched = accounts.find(a => a.toLowerCase() === trimmed.toLowerCase());
+      return matched || trimmed;
+    }
+
     function renderManualDebtsSection(allDebts) {
       const listEl = document.getElementById('debtManualList');
       if (!listEl) return;
-      if (!Array.isArray(allDebts) || !allDebts.length) {
-        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-3">Belum ada catatan hutang atau piutang manual.</p>';
+
+      const q = (document.getElementById('debtSearchQuery')?.value || '').trim().toLowerCase();
+      const fDate = document.getElementById('debtSearchDate')?.value || '';
+      const fKind = document.getElementById('debtSearchKind')?.value || '';
+
+      const filtered = (Array.isArray(allDebts) ? allDebts : []).filter(d => {
+        if (fKind && String(d.kind) !== fKind) return false;
+        if (fDate) {
+          const cDate = String(d.date || '').slice(0, 10);
+          const uDate = String(d.dueDate || '').slice(0, 10);
+          if (cDate !== fDate && uDate !== fDate) return false;
+        }
+        if (q) {
+          const hay = [d.person, d.kind, d.account, d.note, d.date, d.dueDate, d.amount].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">${(q || fDate || fKind) ? 'Tidak ada catatan hutang/piutang yang cocok dengan pencarian.' : 'Belum ada catatan hutang atau piutang manual.'}</p>`;
         return;
       }
 
-      listEl.innerHTML = allDebts.map(d => {
+      listEl.innerHTML = filtered.map(d => {
         const kind = d.kind === 'Piutang' ? 'Piutang' : 'Hutang';
         const isPiutang = kind === 'Piutang';
         const total = Number(d.amount) || 0;
@@ -2336,7 +2653,7 @@
                   ${kind}
                 </span>
                 <span class="font-bold text-slate-800 ml-1">${d.person || '-'}</span>
-                <span class="text-[10px] text-slate-400 ml-1">(${d.account || 'Tunai'})</span>
+                <span class="text-[10px] text-slate-400 ml-1">(Sumber: ${d.account || 'Tunai'})</span>
                 <p class="text-[10px] text-slate-400 mt-0.5">
                   Catat: ${d.date || '-'}${d.dueDate ? ' • Tempo: ' + d.dueDate : ''}${d.note ? ' • ' + d.note : ''}
                 </p>
@@ -2392,13 +2709,23 @@
         `Masukkan nominal ${isPiutang ? 'bayar sebagian piutang dari' : 'bayar sebagian hutang ke'} ${target.person}
 (Sisa saat ini: ${formatRp(remaining)}):`
       );
-      const payAmt = Number(input);
-      if (!payAmt || payAmt <= 0) return;
+      if (input === null) return;
+      const payAmt = parseAccountingNumber(input);
+      if (!payAmt || payAmt <= 0) {
+        alert('Nominal pembayaran harus lebih dari 0.');
+        return;
+      }
 
       if (payAmt > remaining) {
         alert(`Nominal melebihi sisa (${formatRp(remaining)}). Masukkan maksimal ${formatRp(remaining)}.`);
         return;
       }
+
+      const chosenAccount = promptPaymentAccount(
+        isPiutang ? 'E-Wallet' : (target.account || 'Tunai'),
+        isPiutang ? `penerimaan piutang dari ${target.person}` : `pembayaran hutang ke ${target.person}`
+      );
+      if (!chosenAccount) return;
 
       const newPaid = currentPaid + payAmt;
       const newRemaining = Math.max(0, total - newPaid);
@@ -2410,18 +2737,18 @@
         id: txId,
         type: isPiutang ? 'Pemasukan' : 'Pengeluaran',
         category: isPiutang ? 'Pendapatan Lain-lain' : 'Bayar Hutang',
-        account: target.account || 'Tunai',
+        account: chosenAccount,
         amount: payAmt,
         date: txDate,
         note: isPiutang
-          ? `Bayar sebagian piutang dari ${target.person} (Sisa ${formatRp(newRemaining)})`
-          : `Bayar sebagian hutang ke ${target.person} (Sisa ${formatRp(newRemaining)})`,
+          ? `Bayar sebagian piutang dari ${target.person} via ${chosenAccount} (Sisa ${formatRp(newRemaining)})`
+          : `Bayar sebagian hutang ke ${target.person} via ${chosenAccount} (Sisa ${formatRp(newRemaining)})`,
         _pending: true
       };
 
       target.paidAmount = newPaid;
       target.payments = Array.isArray(target.payments) ? target.payments : [];
-      target.payments.push({ id: txId, amount: payAmt, date: txDate });
+      target.payments.push({ id: txId, amount: payAmt, date: txDate, account: chosenAccount });
       if (isNowSettled) {
         target.settled = true;
         target.txId = txId;
@@ -2434,28 +2761,56 @@
       store.debtsDirty = true;
       saveLocalStore(store);
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
     }
 
     async function submitDebtForm(e) {
       e.preventDefault();
       if (!activeUser) return;
+      const kind = document.getElementById('debtKind').value === 'Piutang' ? 'Piutang' : 'Hutang';
+      const person = document.getElementById('debtPerson').value.trim();
+      const amount = parseAccountingNumber(document.getElementById('debtAmount').value) || 0;
+      const account = document.getElementById('debtAccount').value;
+      const date = document.getElementById('debtDate').value || new Date().toISOString().split('T')[0];
+      const dueDate = document.getElementById('debtDueDate').value || '';
+      const note = document.getElementById('debtNote').value.trim();
+
       const item = {
         id: 'DB-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-        kind: document.getElementById('debtKind').value === 'Piutang' ? 'Piutang' : 'Hutang',
-        person: document.getElementById('debtPerson').value.trim(),
-        amount: Number(document.getElementById('debtAmount').value) || 0,
+        kind,
+        person,
+        amount,
         paidAmount: 0,
         payments: [],
-        account: document.getElementById('debtAccount').value,
-        date: document.getElementById('debtDate').value || new Date().toISOString().split('T')[0],
-        dueDate: document.getElementById('debtDueDate').value || '',
-        note: document.getElementById('debtNote').value.trim(),
+        account,
+        date,
+        dueDate,
+        note,
         settled: false,
         txId: ''
       };
 
       const store = getLocalStore();
+      store.transactions = store.transactions || [];
+      store.pendingAdds = store.pendingAdds || [];
+
+      // Jika Piutang (teman meminjam uang dari akun pribadi mis. Bank CIMB), catat uang keluar dari akun pribadi tersebut
+      if (kind === 'Piutang' && amount > 0) {
+        const outTx = {
+          id: 'TX-PTO-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+          type: 'Pengeluaran',
+          category: 'Lainnya',
+          account,
+          amount,
+          date,
+          note: note ? `Pinjaman piutang ke ${person} (${note})` : `Pinjaman piutang ke ${person}`,
+          _pending: true
+        };
+        item.outTxId = outTx.id;
+        store.transactions.unshift(outTx);
+        store.pendingAdds.push(outTx);
+      }
+
       store.debts = [item, ...(store.debts || [])];
       store.debtsDirty = true;
       saveLocalStore(store);
@@ -2464,7 +2819,7 @@
       switchPage('hutang');
       switchHutangSubTab('manual');
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
     }
 
     async function toggleDebtSettled(id, checked) {
@@ -2484,20 +2839,28 @@
       if (checked) {
         let txId = target.txId || '';
         if (remaining > 0) {
+          const chosenAccount = promptPaymentAccount(
+            !isHutang ? 'E-Wallet' : (target.account || 'Tunai'),
+            !isHutang ? `pelunasan piutang dari ${target.person}` : `pelunasan hutang ke ${target.person}`
+          );
+          if (!chosenAccount) {
+            renderLocalState();
+            return;
+          }
           txId = 'TX-DB-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
           const txDate = new Date().toISOString().split('T')[0];
           const tx = {
             id: txId,
             type: isHutang ? 'Pengeluaran' : 'Pemasukan',
             category: isHutang ? 'Bayar Hutang' : 'Pendapatan Lain-lain',
-            account: target.account || 'Tunai',
+            account: chosenAccount,
             amount: remaining,
             date: txDate,
-            note: isHutang ? `Pelunasan sisa hutang ke ${target.person}` : `Pelunasan sisa piutang dari ${target.person}`,
+            note: isHutang ? `Pelunasan sisa hutang ke ${target.person} via ${chosenAccount}` : `Pelunasan sisa piutang dari ${target.person} via ${chosenAccount}`,
             _pending: true
           };
           target.payments = Array.isArray(target.payments) ? target.payments : [];
-          target.payments.push({ id: txId, amount: remaining, date: txDate });
+          target.payments.push({ id: txId, amount: remaining, date: txDate, account: chosenAccount });
           store.transactions.unshift(tx);
           store.pendingAdds.push(tx);
         }
@@ -2526,7 +2889,7 @@
       store.debtsDirty = true;
       saveLocalStore(store);
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
     }
 
     async function deleteDebtItem(id) {
@@ -2539,6 +2902,7 @@
       if (target) {
         const txIds = new Set();
         if (target.txId) txIds.add(String(target.txId));
+        if (target.outTxId) txIds.add(String(target.outTxId));
         if (Array.isArray(target.payments)) {
           target.payments.forEach(p => { if (p && p.id) txIds.add(String(p.id)); });
         }
@@ -2554,7 +2918,7 @@
       store.debtsDirty = true;
       saveLocalStore(store);
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
     }
 
     // -------------------------------------------------------------------------
@@ -2604,7 +2968,7 @@
       const startDate = document.getElementById('schedStartDate').value || (document.getElementById('monthFilter').value + '-01') || todayStr;
       const startNo = Math.max(1, Number(document.getElementById('schedStartNo').value) || 1);
       const tenor = Math.max(startNo, Number(document.getElementById('schedTenor').value) || startNo);
-      const amount = Number(document.getElementById('schedAmount').value) || 0;
+      const amount = parseAccountingNumber(document.getElementById('schedAmount').value) || 0;
       const account = document.getElementById('schedAccount').value;
       if (!provider || !startDate) return;
 
@@ -2633,7 +2997,7 @@
       saveLocalStore(store);
       closeScheduleGenModal();
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
     }
 
     function makeBulkRowHtml(idx, seed = {}) {
@@ -2664,8 +3028,8 @@
           <div class="grid grid-cols-3 gap-2">
             <input type="date" value="${defaultDate}" title="Tanggal angsuran"
               class="bulk-date border bg-white rounded-lg px-2 py-1.5 text-xs outline-none">
-            <input type="number" min="0" step="any" value="${seed.amount || ''}" placeholder="Nominal Rp"
-              class="bulk-amount border bg-white rounded-lg px-2.5 py-1.5 text-xs outline-none">
+            <input type="text" inputmode="numeric" value="${seed.amount ? formatAccountingNumber(seed.amount) : ''}" placeholder="Nominal Rp"
+              class="bulk-amount money-input border bg-white rounded-lg px-2.5 py-1.5 text-xs outline-none">
             <select class="bulk-account border bg-white rounded-lg px-2 py-1.5 text-xs outline-none">
               ${accOpts}
             </select>
@@ -2685,6 +3049,7 @@
       const container = document.getElementById('bulkRowsContainer');
       const idx = container.querySelectorAll('.bulk-row').length;
       container.insertAdjacentHTML('beforeend', makeBulkRowHtml(idx, seed));
+      attachMoneyInputFormatting(container);
     }
 
     function openBulkPinjolModal() {
@@ -2712,7 +3077,7 @@
         const installmentNo = Math.max(1, Number(row.querySelector('.bulk-no').value) || 1);
         const totalTenor = Math.max(installmentNo, Number(row.querySelector('.bulk-tenor').value) || installmentNo);
         const itemDate = row.querySelector('.bulk-date').value || `${fallbackYm}-01`;
-        const amount = Number(row.querySelector('.bulk-amount').value) || 0;
+        const amount = parseAccountingNumber(row.querySelector('.bulk-amount').value) || 0;
         const account = row.querySelector('.bulk-account').value;
         if (provider) {
           newItems.push({
@@ -2741,7 +3106,7 @@
       saveLocalStore(store);
       closeBulkPinjolModal();
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
     }
 
     function openSinglePinjolModal() {
@@ -2772,7 +3137,7 @@
       document.getElementById('editPinjolDate').value = fallbackDate;
       document.getElementById('editPinjolNo').value = item.installmentNo || 1;
       document.getElementById('editPinjolTenor').value = item.totalTenor || item.installmentNo || 1;
-      document.getElementById('editPinjolAmount').value = item.amount || 0;
+      setMoneyInputValue(document.getElementById('editPinjolAmount'), item.amount || 0);
 
       const accs = getNonKasbonAccounts();
       document.getElementById('editPinjolAccount').innerHTML = accs.map(a => `<option value="${a}" ${item.account === a ? 'selected' : ''}>${a}</option>`).join('');
@@ -2792,7 +3157,7 @@
       const itemDate = document.getElementById('editPinjolDate').value || `${fallbackYm}-01`;
       const installmentNo = Math.max(1, Number(document.getElementById('editPinjolNo').value) || 1);
       const totalTenor = Math.max(installmentNo, Number(document.getElementById('editPinjolTenor').value) || installmentNo);
-      const amount = Number(document.getElementById('editPinjolAmount').value) || 0;
+      const amount = parseAccountingNumber(document.getElementById('editPinjolAmount').value) || 0;
       const account = document.getElementById('editPinjolAccount').value;
       if (!provider) return;
 
@@ -2842,7 +3207,7 @@
       saveLocalStore(store);
       closeEditPinjolModal();
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
     }
 
     async function togglePinjolPaid(id, checked) {
@@ -2858,7 +3223,7 @@
         let amt = Number(target.amount) || 0;
         if (amt <= 0) {
           const input = prompt(`Masukkan nominal ${target.provider} (${formatAngsuranLabel(target)}) (Rp):`);
-          amt = Number(input);
+          amt = parseAccountingNumber(input);
           if (!amt || amt <= 0) {
             renderLocalState();
             return;
@@ -2895,7 +3260,7 @@
       store.pinjolDirty = true;
       saveLocalStore(store);
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
     }
 
     async function deletePinjolItem(id) {
@@ -2914,7 +3279,7 @@
       store.pinjolDirty = true;
       saveLocalStore(store);
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
     }
 
     async function deleteTx(id) {
@@ -2926,7 +3291,7 @@
       if (!store.pendingDeletes.includes(id)) store.pendingDeletes.push(id);
       saveLocalStore(store);
       renderLocalState();
-      if (navigator.onLine && isApiConfigured()) await syncNow(false);
+      if (navigator.onLine && isApiConfigured()) await syncNow(true);
     }
 
     // -------------------------------------------------------------------------
@@ -3014,6 +3379,7 @@
         return;
       }
       isSyncing = true;
+      setSyncingVisual('syncing', 'Menyinkronkan...');
       const icon = document.getElementById('syncIcon');
       if (icon) icon.classList.add('fa-spin');
 
@@ -3112,7 +3478,7 @@
               totalTenor: Number(p.totalTenor) || 1
             });
 
-            // 1. Jika server mengembalikan daftar pinjol, muat dulu sebagai dasar
+            // 1. Muat dasar dari server jika ada
             if (dashJson && Array.isArray(dashJson.pinjol)) {
               dashJson.pinjol.forEach(p => {
                 const norm = normalizePinjolItem(p);
@@ -3122,27 +3488,44 @@
               });
             }
 
-            // 2. Masukkan/timpa dengan item dari vault & store lokal agar data yang baru diinput tidak hilang walau backend Apps Script belum menyimpan pinjolItems
+            // 2. Prioritaskan item lokal & vault yang belum terhapus agar data baru tidak pernah terhapus oleh respons GET kosong/lama
             [...vaultItems, ...(store.pinjol || [])].forEach(p => {
               if (!p || !p.id) return;
               const sid = String(p.id);
               if (vaultDeleted.has(sid)) return;
               const norm = normalizePinjolItem(p);
-              if (!mergedPinjolMap.has(sid) || store.pinjolDirty || postAccepted) {
+              if (!mergedPinjolMap.has(sid)) {
                 mergedPinjolMap.set(sid, norm);
+              } else {
+                const srv = mergedPinjolMap.get(sid);
+                const localHasPay = Boolean(norm.paid);
+                const srvHasPay = Boolean(srv.paid);
+                if (localHasPay && !srvHasPay) {
+                  mergedPinjolMap.set(sid, norm);
+                } else if (store.pinjolDirty || postAccepted) {
+                  mergedPinjolMap.set(sid, { ...srv, ...norm });
+                }
               }
             });
 
             store.pinjol = Array.from(mergedPinjolMap.values());
             store.deletedPinjolIds = Array.from(vaultDeleted);
+
+            // Untuk debts, savings, dan kasbonAdvances: jika lokal punya data dan server mengembalikan array kosong padahal lokal tidak kosong, pertahankan data lokal
             if (dashJson && Array.isArray(dashJson.debts) && !store.debtsDirty) {
-              store.debts = dashJson.debts;
+              if (dashJson.debts.length > 0 || !(store.debts && store.debts.length > 0)) {
+                store.debts = dashJson.debts;
+              }
             }
             if (dashJson && Array.isArray(dashJson.savings) && !store.savingsDirty) {
-              store.savings = dashJson.savings;
+              if (dashJson.savings.length > 0 || !(store.savings && store.savings.length > 0)) {
+                store.savings = dashJson.savings;
+              }
             }
             if (dashJson && Array.isArray(dashJson.kasbonAdvances) && !store.kasbonAdvancesDirty) {
-              store.kasbonAdvances = dashJson.kasbonAdvances;
+              if (dashJson.kasbonAdvances.length > 0 || !(store.kasbonAdvances && store.kasbonAdvances.length > 0)) {
+                store.kasbonAdvances = dashJson.kasbonAdvances;
+              }
             }
           }
         }
@@ -3151,6 +3534,7 @@
         saveLocalStore(store);
       } catch (err) {
         console.warn('Sync tertunda:', err);
+        setSyncingVisual('error', 'Cek Koneksi');
       } finally {
         isSyncing = false;
         if (icon) icon.classList.remove('fa-spin');
@@ -3179,7 +3563,26 @@
       });
     }
 
+    window.addEventListener('beforeunload', (e) => {
+      if (!activeUser) return;
+      const store = getLocalStore();
+      if (countDirtyStore(store) > 0) {
+        flushDirtyKeepalive();
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && activeUser) {
+        flushDirtyKeepalive();
+      } else if (document.visibilityState === 'visible' && activeUser && navigator.onLine && isApiConfigured()) {
+        syncNow(true);
+      }
+    });
+
     window.addEventListener('DOMContentLoaded', () => {
+      attachMoneyInputFormatting(document);
       updateNetworkBadge();
       const savedSession = localStorage.getItem(SESSION_KEY);
       if (savedSession) {
